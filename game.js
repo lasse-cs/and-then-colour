@@ -106,6 +106,7 @@ function frameOpening(narrow) {
 }
 function prepareGround() {
   doodleCells.clear();
+  dandelions.length = 0;
   paintedDoodles.clear();
   let c = surface(2880, 2040, 1.28),
     r = random(8248);
@@ -292,6 +293,11 @@ function walk(dt) {
       dy = (ny - g.y) / travel;
       g.x = nx;
       g.y = ny;
+      for (const d of dandelions) {
+        const touching = near(g, d, 42);
+        if (touching && !d.touching) releaseSeeds(d, time);
+        d.touching = touching;
+      }
       const length = stepLength(dx, dy);
       if (Math.abs(dx) > 0.14) g.dir = dx > 0 ? 1 : -1;
       g.back = dy < -0.58;
@@ -614,6 +620,15 @@ function aimAt(e, snap = true) {
     y: clamp((e.clientY - height / 2) / zoom + camera.y, -limits.y, limits.y),
   };
   if (snap) {
+    for (const d of dandelions) {
+      const dx = aim.x - d.x - 6 * d.size * d.dir;
+      const dy = aim.y - d.y + 63 * d.size;
+      if (Math.hypot(dx, dy) < Math.max(23 * d.size, 18 / zoom)) {
+        releaseSeeds(d, time);
+        aim = null;
+        return;
+      }
+    }
     // Tapping the trunk is a request to visit the base. Leave the broad,
     // open gaps among the boughs available as ordinary walk targets.
     const tree = woods.find(

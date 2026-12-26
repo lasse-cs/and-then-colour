@@ -38,6 +38,57 @@ for (const [cx, cy, x, y, pairs] of [[-5, -43, 18, -79, 6], [-7, -34, -43, -46, 
   }
 }
 
+const seedHead = new Path2D();
+const seedTips = new Path2D();
+const seed = new Path2D('M0 0 Q1 -6 0 -12 M-4 -14 Q0 -10 4 -15 M0 -12L-1 -17');
+const seedTuft = new Path2D('M-4 -14 Q0 -10 4 -15 Q1 -20 -4 -14');
+// Nine seeds stay in the paper layer. Only the three facing the breeze move.
+const dandelions = [];
+const looseSeeds = [];
+for (let i = 0; i < 12; i++) {
+  const angle = i * 30 + 4 * Math.sin(i);
+  const size = 1.13 + 0.13 * Math.cos(i * 4);
+  if (i >= 1 && i <= 3) {
+    looseSeeds.push({ angle: angle * Math.PI / 180, size });
+  } else {
+    const transform = new DOMMatrix().translate(6, -63).rotate(angle).scale(size);
+    seedHead.addPath(seed, transform);
+    seedTips.addPath(seedTuft, transform);
+  }
+}
+
+const seedDuration = 3.2;
+function releaseSeeds(d, t) {
+  if (!reduced && t - d.released >= seedDuration) d.released = t;
+}
+
+function drawSeeds(c, d, t) {
+  const age = t - d.released;
+  c.save();
+  c.translate(d.x, d.y);
+  c.scale(d.size * d.dir, d.size);
+  c.translate(6, -63);
+  for (const [i, { angle, size }] of looseSeeds.entries()) {
+    const u = clamp((age - i * 0.14) / 2.5);
+    c.save();
+    if (u < 1) {
+      const wave = Math.sin(u * 9 + i) * Math.sin(u * Math.PI);
+      c.translate((112 + i * 18) * u + 6 * wave, -(88 - 23 * i) * Math.sin(u * 1.7) + 10 * wave);
+      c.rotate(lerp(angle, 0.4, u) + wave * 0.45);
+      c.globalAlpha = clamp((1 - u) * 4);
+    } else {
+      c.rotate(angle);
+      c.globalAlpha = clamp((age - 2.8) / (seedDuration - 2.8));
+    }
+    c.scale(size, size);
+    stroke(c, seed, 1.2 / size);
+    if (d.color >= 0) fill(c, seedTuft, palette[d.color].mid, 0.86 * clamp((t - d.start) * 3.8));
+    c.restore();
+  }
+  c.restore();
+}
+const blades = 'M-3 0 Q-8 -23 -30 -27 Q-23 -18 -20 -10 L-16 -13 Q-13 -4 -3 0 M0 0 Q11 -27 32 -21 L21 -13 L22 -9 L14 -10 Q8 -3 0 0';
+
 // Each sketch is drawn around its foot at (0, 0). Y increases down the page.
 // Only the blue ink is permanent. A wash is an optional layer of paint.
 const sketches = {
@@ -49,6 +100,24 @@ const sketches = {
     },
     wash(c, col) {
       fill(c, fernLeaves, col.mid);
+    },
+  },
+  dandelion: {
+    reset(d) {
+      d.released = -Infinity;
+      d.touching = false;
+    },
+    ink(c) {
+      nib(c, 'M-2 0 Q-10 -31 6 -63 M-24 1Q-5 -2 9 1T29 0', 1.65);
+      nib(c, blades, 1.38);
+      stroke(c, 'M-1 -1L-23 -21 M2 -2Q10 -14 26 -19 M-5 -21Q-6 -38 3 -54', 1);
+      stroke(c, seedHead, 1.2);
+      oval(c, 6, -63, 3.5, 3);
+    },
+    wash(c, col) {
+      fill(c, blades, col.wash);
+      fill(c, seedTips, col.mid);
+      oval(c, 6, -63, 7, 6, col.mid);
     },
   },
   sprout: {
@@ -154,8 +223,8 @@ const decorative = [
   [-384, 316, 0.93, 'fern', 1],
   [260, 292, 0.98, 'sprout', 1],
   [-68, -316, 0.6, 'sprout', -1],
-  [694, 419, 1.09, 'sprout', -1],
-  [-790, 148, 1.06, 'sprout', 1],
+  [694, 419, 0.98, 'dandelion', -1],
+  [-790, 148, 0.88, 'dandelion', 1],
   [67, -194, 0.78, 'stones', -1],
   [-204, 211, 0.86, 'ripple', 1],
   [-143, 232, 1, 'current', 1],
@@ -166,7 +235,7 @@ const decorative = [
   [675, 120, 0.88, 'ripple', -1],
   [736, 92, 1, 'current', 1],
   [-598, 19, 0.83, 'stones', -1],
-  [101, 155, 0.81, 'tuft', 1],
+  [101, 155, 0.96, 'dandelion', 1],
   [120, 158, 0.41, 'tuft', -1],
   [-217, -66, 0.82, 'tuft', -1],
   [344, 50, 0.79, 'tuft', 1],
@@ -195,6 +264,7 @@ const portraitDoodles = [
   [-108, 245, 1, 'current', -1],
   [-43, 237, 1.04, 'spiral', 1],
   [21, 221, 0.95, 'ripple', 1],
+  [94, 129, 1, 'dandelion', -1],
   [140, -206, 0.74, 'tuft', -1],
   [-72, -430, 0.67, 'tuft', 1],
   [14, -178, 0.56, 'tuft', 1],
@@ -219,7 +289,12 @@ function placeDoodle(c, x, y, size, name, dir = 1, opacity) {
   if (!sketch.wash && !sketch.onStep) return;
   const key = cellOf(x) + ',' + cellOf(y);
   if (!doodleCells.has(key)) doodleCells.set(key, []);
-  doodleCells.get(key).push({ sketch, x, y, size, dir, color: -1, start: 0 });
+  const item = { sketch, x, y, size, dir, color: -1, start: 0 };
+  doodleCells.get(key).push(item);
+  if (sketch === sketches.dandelion) {
+    sketch.reset(item);
+    dandelions.push(item);
+  }
 }
 
 function stepNearDoodles(g, t) {
@@ -241,6 +316,7 @@ function stepNearDoodles(g, t) {
 }
 
 function drawDoodlePaint(c, t) {
+  for (const d of dandelions) if (visible(d, 190 * d.size)) drawSeeds(c, d, t);
   for (const d of paintedDoodles) {
     if (!visible(d, 95 * d.size)) continue;
     c.save();
