@@ -1,7 +1,6 @@
 'use strict';
 // Trail caps bound memory. Cache only after the last animated frame.
 const TRAILS = { prints: 1700, flowers: 650, tileSize: 256, printSeconds: 5, flowerSeconds: 3 };
-const GROUND = { width: 2880, height: 2040, scale: 1.28, seed: 8248 };
 const PUDDLE = { enterRadius: 76, exitRadius: 84, rippleSeconds: 0.77 };
 const HOLD_SECONDS = 0.22;
 const CAMERA = { margin: 0.105, response: 5.5, verticalOffset: 62 };
@@ -32,26 +31,14 @@ let prints = [],
   flowers = [],
   sparks = [],
   rings = [];
-const limits = { x: 1030, y: 640 };
-const woods = [
-  [-509, 24, 0, 0.98, 1],
-  [501, 115, 3, 0.98, 1, 1],
-  [196, -199, 2, 0.79, -1, 1],
-  [-544, 361, 2, 0.79, 1],
-  [501, 616, 2, 1.01, -1],
-  [-900, -438, 1, 1.05, -1, 1],
-  [-936, 149, 3, 1.12, -1],
-  [872, -331, 1, 0.88, 1],
-  [903, 442, 0, 1.02, -1],
-  [-185, -578, 1, 1.1, 1],
-].map(([x, y, type, size, dir, bird], i) => {
-  let tr = { x, y, type, size, dir, bird, color: -1, previous: -1, start: 0, seed: i + 1 };
-  tr.leaves = leavesFor(tr);
-  return tr;
+const woods = treePlacements.map(({ key, x, y, type, size, dir, bird, seed }) => {
+  const tree = { key, x, y, type, size, dir, bird, seed, color: -1, previous: -1, start: 0 };
+  return { ...tree, leaves: leavesFor(tree) };
 });
+const openingSwing = woods.find((tree) => tree.key === 'opening-swing');
 function resetCharacters() {
   Object.assign(player, { color: -1, puddle: null, jumpStart: null, coatColors: [] });
-  sitOn(woods[0]);
+  sitOn(openingSwing);
   resetOkapi();
   camera.leftMargin = -player.x;
 }
@@ -67,55 +54,26 @@ function sitOn(tree) {
   });
   aim = null;
 }
-const puddles = [
-  [-285, 129, 0, 1.04],
-  [258, -20, 1, 1],
-  [-111, -191, 2, 0.89],
-  [-853, -254, 1, 0.88],
-  [517, -523, 0, 0.93],
-  [874, 14, 2, 0.93],
-  [-292, 577, 1, 0.92],
-  [-811, 481, 2, 0.95],
-].map(([x, y, id, size]) => ({ x, y, id, size, image: paintImages[id] }));
+const puddles = poolPlacements.map(({ key, x, y, id, size }) => ({
+  key,
+  x,
+  y,
+  id,
+  size,
+  image: paintImages[id],
+}));
 const near = (a, b, d = 125) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.55) < d;
 let portrait, layout;
-const widePositions = woods.slice(0, 5).map((o) => [o.x, o.y, o.size]);
-const widePaint = puddles.slice(0, 3).map((o) => [o.x, o.y, o.size]);
-function frameOpening(narrow) {
-  // Compose the same clearing north to south for a portrait page. Once a
-  // walk starts, preserve the map (and all trails) across orientation changes.
-  portrait = narrow;
-  const grove = narrow
-    ? [
-        [-227, -108, 0.86],
-        [187, 405, 0.74],
-        [199, -211, 0.75],
-        [-233, 571, 0.81],
-        [495, 603, 1],
-      ]
-    : widePositions;
-  const pools = narrow
-    ? [
-        [-157, 155, 1],
-        [176, -33, 0.92],
-        [0, -294, 0.83],
-      ]
-    : widePaint;
-  for (const [items, coords] of [
-    [woods, grove],
-    [puddles, pools],
+function frameOpening(framing) {
+  portrait = framing === 'portrait';
+  for (const [items, placements] of [
+    [woods, treePlacements],
+    [puddles, poolPlacements],
   ]) {
-    coords.forEach(([x, y, size], i) => Object.assign(items[i], { x, y, size }));
-  }
-  woods[9].x = narrow ? -536 : -185;
-  puddles[6].x = narrow ? -498 : -292;
-  if (!narrow && width / height < 1.46) {
-    // Square displays see the northern and southern edges of the glade.
-    puddles[4].x = 433;
-    puddles[4].y = -399;
-  } else {
-    puddles[4].x = 517;
-    puddles[4].y = -523;
+    for (const item of items) {
+      const placement = placements.find((p) => p.key === item.key);
+      Object.assign(item, positionFor(placement, framing));
+    }
   }
   prepareGround();
 }
@@ -189,13 +147,13 @@ function resize(restarting = false) {
   canvas.height = height * dpr;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  const framing = width < height * 1.02 ? 'portrait' : width < height * 1.46 ? 'square' : 'wide';
+  const framing = framingFor(width, height);
   if (!firstStep && framing !== layout) {
     layout = framing;
-    frameOpening(framing === 'portrait');
+    frameOpening(framing);
     resetCharacters();
   } else if (restarting) resetCharacters();
-  zoom = width < height * 1.02 ? Math.min(width / 642, height / 1050) : Math.min(width / 1380, height / 790);
+  zoom = framing === 'portrait' ? Math.min(width / 642, height / 1050) : Math.min(width / 1380, height / 790);
   viewW = width / zoom;
   viewH = height / zoom;
   sheet = makePaper(Math.floor(width * dpr), Math.floor(height * dpr));
