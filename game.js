@@ -48,7 +48,13 @@ function resetCharacters() {
 }
 function sitOn(tree) {
   Object.assign(player, swingGround(tree), {
-    swing: tree, gait: 0, phase: 0.5, back: false, dir: tree.dir, dx: 0, dy: 1,
+    swing: tree,
+    gait: 0,
+    phase: 0.5,
+    back: false,
+    dir: tree.dir,
+    dx: 0,
+    dy: 1,
   });
   aim = null;
 }
@@ -180,8 +186,7 @@ function resize(restarting = false) {
     frameOpening(framing === 'portrait');
     resetCharacters();
   } else if (restarting) resetCharacters();
-  zoom =
-    width < height * 1.02 ? Math.min(width / 642, height / 1050) : Math.min(width / 1380, height / 790);
+  zoom = width < height * 1.02 ? Math.min(width / 642, height / 1050) : Math.min(width / 1380, height / 790);
   viewW = width / zoom;
   viewH = height / zoom;
   sheet = makePaper(Math.floor(width * dpr), Math.floor(height * dpr));
@@ -267,7 +272,7 @@ function drawSplash(c, ring, age) {
     for (let i = 0; i < 6; i++) {
       const u = clamp(age / (0.38 + 0.03 * i));
       const x = 7 + u * (55 + 11 * i);
-      const y = -4 * u * (1 - u) * (20 + ((i * 17 + side * 6) % 31)) + u * (i % 3 - 1) * 9;
+      const y = -4 * u * (1 - u) * (20 + ((i * 17 + side * 6) % 31)) + u * ((i % 3) - 1) * 9;
       const size = (i % 2 ? 3 : 4.6) * (1 - u * u);
       oval(c, x, y, size * 1.55, size, i % 3 ? col.mid : col.light, 1, (u - 0.5) * 2.4);
       if (i % 2 === 0) oval(c, x - 1, y - 1, size * 0.42, size * 0.26, paper, 0.9);
@@ -377,9 +382,7 @@ function walk(dt) {
   camera.leftMargin = Math.min(camera.leftMargin, Math.max(0, -g.x));
   const pursue = (pos, span, limit, extraMargin = 0) => {
     const margin = Math.max(span * 0.105, extraMargin);
-    return (
-      Math.sign(pos) * clamp((Math.abs(pos) - margin) * 1.04, 0, Math.max(0, limit + 300 - span * 0.5))
-    );
+    return Math.sign(pos) * clamp((Math.abs(pos) - margin) * 1.04, 0, Math.max(0, limit + 300 - span * 0.5));
   };
   const delay = reduced ? 1 : 1 - Math.exp(-5.5 * dt);
   camera.x = lerp(camera.x, pursue(g.x, viewW, limits.x, camera.leftMargin), delay);
@@ -673,9 +676,9 @@ function aimAt(e, snap = true) {
     y: clamp((e.clientY - height / 2) / zoom + camera.y, -limits.y, limits.y),
   };
   if (snap) {
-    const x = (aim.x - okapi.x) * okapi.dir, y = aim.y - okapi.y;
-    if ((Math.abs(x) < 47 && y > -78 && y < 0) ||
-        (x > 16 && x < 74 && y > -137 && y <= -72)) {
+    const x = (aim.x - okapi.x) * okapi.dir,
+      y = aim.y - okapi.y;
+    if ((Math.abs(x) < 47 && y > -78 && y < 0) || (x > 16 && x < 74 && y > -137 && y <= -72)) {
       greetOkapi();
       aim = null;
       return;
@@ -694,7 +697,7 @@ function aimAt(e, snap = true) {
       if (tree.type !== 0) continue;
       const ground = swingGround(tree);
       const y = (aim.y - tree.y) / tree.size;
-      const x = (aim.x - ground.x) * tree.dir / tree.size;
+      const x = ((aim.x - ground.x) * tree.dir) / tree.size;
       const centre = swingOffset(time) * clamp((y + 171) / 114);
       if (y >= -173 && y <= -29 && Math.abs(x - centre) <= 36) {
         aim = { ...ground, swing: tree };

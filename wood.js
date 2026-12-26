@@ -128,7 +128,8 @@ const treesInPen = [
     // Feather tree. Each frond follows a quadratic curve from a fork to its tip.
     bark: 'M-46 3 Q-5 -4 -7 -80 Q-7 -129 -59 -165 Q-73 -176 -92 -191 Q-130 -190 -151 -213 Q-128 -196 -97 -196 Q-113 -215 -110 -246 Q-108 -207 -77 -187 Q-57 -170 -39 -166 Q-61 -202 -56 -244 Q-54 -188 -7 -152 Q8 -194 -9 -236 Q-22 -276 6 -314 Q-16 -274 -2 -240 Q11 -214 9 -183 Q46 -215 58 -269 Q57 -224 24 -191 Q8 -171 5 -135 Q33 -155 69 -164 Q92 -174 90 -223 Q100 -191 82 -166 Q125 -178 151 -211 Q131 -173 79 -161 Q7 -143 6 -100 Q2 -31 30 -6 L48 0 M32 -2 Q12 -3 6 -18 Q7 -4 -4 4 L-5 -13 Q-15 0 -33 2',
     shade: 'M-37 2 Q3 -5 -7 -80 Q-5 -120 -47 -154 Q4 -120 -1 -77 Q1 -10 -37 2',
-    marks: 'M-19 -5 Q2 -26 -3 -85 M16 -15 Q5 -34 6 -73 M-7 -119 Q-16 -139 -43 -154 M10 -130 Q28 -152 59 -158 M-3 -168 Q6 -192 -5 -225',
+    marks:
+      'M-19 -5 Q2 -26 -3 -85 M16 -15 Q5 -34 6 -73 M-7 -119 Q-16 -139 -43 -154 M10 -130 Q28 -152 59 -158 M-3 -168 Q6 -192 -5 -225',
     hatch: 'M-12 -20L-4 -25 M-10 -26L-3 -31 M-8 -33L-2 -37 M-7 -40L-2 -44 M-6 -48L-1 -51',
     twigs: [],
     fronds: [
@@ -282,7 +283,8 @@ function featherLeaves(fronds, r) {
   for (const [x, y, cx, cy, ex, ey] of fronds) {
     const pairs = Math.max(2, Math.round(Math.hypot(ex - x, ey - y) / 18));
     for (let i = 0; i <= pairs; i++) {
-      const t = i / pairs, u = 1 - t;
+      const t = i / pairs,
+        u = 1 - t;
       const angle = Math.atan2(u * (cx - x) + t * (ex - cx), u * (y - cy) + t * (cy - ey));
       for (const side of i === pairs ? [0] : [-1, 1]) {
         leaves.push({
@@ -359,7 +361,7 @@ function drawTree(c, tr, t, person) {
   if (tr.color >= 0) {
     const age = t - tr.start;
     // Test in tree coordinates, allowing for a fully rotated 32px stamp at 1.14x.
-    const cx = (camera.x - tr.x) * tr.dir / tr.size;
+    const cx = ((camera.x - tr.x) * tr.dir) / tr.size;
     const cy = (camera.y - tr.y) / tr.size;
     const halfWidth = viewW / (2 * tr.size) + 38;
     const halfHeight = viewH / (2 * tr.size) + 38;

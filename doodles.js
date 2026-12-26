@@ -22,16 +22,21 @@ function cobble(outline, pattern) {
 const fernLeaves = new Path2D();
 const leaflet = new Path2D('M0 0 Q-9 -8 0 -17 Q7 -10 0 0Z');
 const fernStems = new Path2D();
-for (const [cx, cy, x, y, pairs] of [[-5, -43, 18, -79, 6], [-7, -34, -43, -46, 4], [16, -28, 52, -31, 4]]) {
+for (const [cx, cy, x, y, pairs] of [
+  [-5, -43, 18, -79, 6],
+  [-7, -34, -43, -46, 4],
+  [16, -28, 52, -31, 4],
+]) {
   fernStems.moveTo(0, 0);
   fernStems.quadraticCurveTo(cx, cy, x, y);
   for (let i = 1; i <= pairs; i++) {
-    const t = 0.17 + 0.83 * i / pairs, u = 1 - t;
+    const t = 0.17 + (0.83 * i) / pairs,
+      u = 1 - t;
     const angle = Math.atan2(u * cx + t * (x - cx), -u * cy - t * (y - cy));
     for (const side of i === pairs ? [0] : [-1, 1]) {
       const transform = new DOMMatrix()
         .translate(2 * u * t * cx + t * t * x, 2 * u * t * cy + t * t * y)
-        .rotate(angle * 180 / Math.PI + side * (55 - 16 * t))
+        .rotate((angle * 180) / Math.PI + side * (55 - 16 * t))
         .scale(1.1 - 0.4 * t);
       fernLeaves.addPath(leaflet, transform);
     }
@@ -49,7 +54,7 @@ for (let i = 0; i < 12; i++) {
   const angle = i * 30 + 4 * Math.sin(i);
   const size = 1.13 + 0.13 * Math.cos(i * 4);
   if (i >= 1 && i <= 3) {
-    looseSeeds.push({ angle: angle * Math.PI / 180, size });
+    looseSeeds.push({ angle: (angle * Math.PI) / 180, size });
   } else {
     const transform = new DOMMatrix().translate(6, -63).rotate(angle).scale(size);
     seedHead.addPath(seed, transform);
@@ -87,7 +92,8 @@ function drawSeeds(c, d, t) {
   }
   c.restore();
 }
-const blades = 'M-3 0 Q-8 -23 -30 -27 Q-23 -18 -20 -10 L-16 -13 Q-13 -4 -3 0 M0 0 Q11 -27 32 -21 L21 -13 L22 -9 L14 -10 Q8 -3 0 0';
+const blades =
+  'M-3 0 Q-8 -23 -30 -27 Q-23 -18 -20 -10 L-16 -13 Q-13 -4 -3 0 M0 0 Q11 -27 32 -21 L21 -13 L22 -9 L14 -10 Q8 -3 0 0';
 
 // Each sketch is drawn around its foot at (0, 0). Y increases down the page.
 // Only the blue ink is permanent. A wash is an optional layer of paint.

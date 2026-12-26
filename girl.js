@@ -76,13 +76,7 @@ function scarf(c, t, walk, colour) {
     ' -24 7 -3 -6Z';
   fill(c, d, colour);
   nib(c, d, 1.85);
-  stroke(
-    c,
-    'M-37 ' + (k - 2) + 'L-34 ' + (k + 9) + 'M-32 ' + (k - 1) + 'L-29 ' + (k + 9),
-    1.65,
-    0.88,
-    paper,
-  );
+  stroke(c, 'M-37 ' + (k - 2) + 'L-34 ' + (k + 9) + 'M-32 ' + (k - 1) + 'L-29 ' + (k + 9), 1.65, 0.88, paper);
   c.restore();
 }
 function head(c, t, back, blink, look) {
@@ -152,7 +146,11 @@ function drawCoat(c, profile, weight, g) {
   if (first) {
     c.save();
     c.clip(outlineOf(coat));
-    fill(c, 'M-25 24 Q-20 17 -14 20 C-8 23 -13 12 -6 14 Q-2 15 -4 21 C-6 25 4 20 2 27 Q1 30 -5 29 Q-11 29 -9 38 L-24 36Z', first);
+    fill(
+      c,
+      'M-25 24 Q-20 17 -14 20 C-8 23 -13 12 -6 14 Q-2 15 -4 21 C-6 25 4 20 2 27 Q1 30 -5 29 Q-11 29 -9 38 L-24 36Z',
+      first,
+    );
     oval(c, -3, 10, 1.8, 2.2, first);
     oval(c, 8, 25, 2.1, 1.6, first);
     if (second) {

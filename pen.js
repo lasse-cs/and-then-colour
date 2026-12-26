@@ -91,16 +91,7 @@ function makePaper(width, height) {
   for (let i = 0; i < (width * height) / 350; i++) {
     let x = r() * width,
       y = r() * height;
-    oval(
-      c,
-      x,
-      y,
-      0.5 + r() * 2,
-      0.25 + r() * 0.5,
-      r() < 0.56 ? '#756347' : '#ffffff',
-      r() * 0.12,
-      r() * tau,
-    );
+    oval(c, x, y, 0.5 + r() * 2, 0.25 + r() * 0.5, r() < 0.56 ? '#756347' : '#ffffff', r() * 0.12, r() * tau);
   }
   for (let i = 0; i < (width * height) / 22000; i++)
     haze(c, width * r(), height * r(), 180, 170, 0.046, r() > 0.46 ? '#ffffff' : '#c1b496');
@@ -185,12 +176,7 @@ function paintPool(id) {
     oval(c, x, y, w * 1.32, w * 0.85, col.mid, 0.47 + r() * 0.5, r() - 0.5);
     if (w > 2) oval(c, x - 1, y - w * 0.42, w * 0.55, w * 0.17, '#ffffff', 0.82);
   }
-  fill(
-    c,
-    'M-60 0Q-58 -11 -36 -12 Q-49 -8 -53 -2 Q-58 1 -60 0 M24 16Q55 13 63 2 Q59 16 24 16',
-    '#fff',
-    0.91,
-  );
+  fill(c, 'M-60 0Q-58 -11 -36 -12 Q-49 -8 -53 -2 Q-58 1 -60 0 M24 16Q55 13 63 2 Q59 16 24 16', '#fff', 0.91);
   stroke(
     c,
     'M-30 -14 Q-23 -16 -14 -15 M-50 9 Q-40 14 -28 14 M-1 20L9 19 M39 -13 L48 -11',

@@ -5,11 +5,29 @@ function resetOkapi() {
   // Start in the outer grove, beyond the usual opening view.
   const side = Math.random() < 0.5 ? -1 : 1;
   Object.assign(okapi, {
-    x: side * 843, y: side < 0 ? -55 : 185, dir: -side,
-    vx: 0, vy: 0, turn: -side, heading: side > 0 ? Math.PI : 0, lookAt: 0,
-    nuzzle: 0, phase: 0, gait: 0, prints: [], nextColour: 0,
-    trust: 0, greeting: -Infinity, refuge: null, lastTree: null, waitUntil: 0,
-    destination: null, side, moving: false, friendly: false, alert: 0,
+    x: side * 843,
+    y: side < 0 ? -55 : 185,
+    dir: -side,
+    vx: 0,
+    vy: 0,
+    turn: -side,
+    heading: side > 0 ? Math.PI : 0,
+    lookAt: 0,
+    nuzzle: 0,
+    phase: 0,
+    gait: 0,
+    prints: [],
+    nextColour: 0,
+    trust: 0,
+    greeting: -Infinity,
+    refuge: null,
+    lastTree: null,
+    waitUntil: 0,
+    destination: null,
+    side,
+    moving: false,
+    friendly: false,
+    alert: 0,
   });
 }
 
@@ -18,17 +36,20 @@ function hideOkapi() {
   if (o.refuge) return;
   // Pick among safe trunks. Reward a clear route away from the girl and
   // enough room for a run, without preferring the nearest or farthest tree.
-  const awayX = o.x - player.x, awayY = o.y - player.y;
+  const awayX = o.x - player.x,
+    awayY = o.y - player.y;
   const separation = Math.max(1, Math.hypot(awayX, awayY));
   let best = -Infinity;
   for (const tree of woods) {
-    const x = tree.x, y = Math.max(-limits.y, tree.y - 48);
-    const dx = x - o.x, dy = y - o.y;
+    const x = tree.x,
+      y = Math.max(-limits.y, tree.y - 48);
+    const dx = x - o.x,
+      dy = y - o.y;
     const distance = Math.hypot(dx, dy);
     if (distance < 160 || near(player, { x, y }, 265)) continue;
     const away = (dx * awayX + dy * awayY) / (distance * separation);
-    const score = away + 1.45 * Math.random() - Math.abs(distance - 540) / 950
-      - (tree === o.lastTree ? 1 : 0);
+    const score =
+      away + 1.45 * Math.random() - Math.abs(distance - 540) / 950 - (tree === o.lastTree ? 1 : 0);
     if (score > best) {
       best = score;
       o.refuge = { x, y, tree };
@@ -36,7 +57,8 @@ function hideOkapi() {
   }
   if (!o.refuge) return;
   // Bow the first part of the run away from the approaching player.
-  const dx = o.refuge.x - o.x, dy = o.refuge.y - o.y;
+  const dx = o.refuge.x - o.x,
+    dy = o.refuge.y - o.y;
   const bend = Math.sign(dx * awayY - dy * awayX) * 0.19;
   o.destination = {
     x: clamp(o.x + dx * 0.42 - dy * bend, -limits.x, limits.x),
@@ -65,10 +87,8 @@ function okapiTarget(o, distance) {
   if (!firstStep && !o.refuge) return null;
   if (!o.refuge && distance < 205 - 130 * o.trust) hideOkapi();
   if (o.refuge) {
-    if (o.destination && Math.hypot(o.destination.x - o.x, o.destination.y - o.y) < 70)
-      o.destination = null;
-    if (Math.hypot(o.refuge.x - o.x, o.refuge.y - o.y) > 5)
-      return o.destination || o.refuge;
+    if (o.destination && Math.hypot(o.destination.x - o.x, o.destination.y - o.y) < 70) o.destination = null;
+    if (Math.hypot(o.refuge.x - o.x, o.refuge.y - o.y) > 5) return o.destination || o.refuge;
     o.lastTree = o.refuge.tree;
     o.refuge = null;
     o.destination = null;
@@ -86,8 +106,7 @@ function okapiTarget(o, distance) {
     const length = curious ? 190 : 65 + 70 * Math.random();
     const x = clamp(o.x + Math.cos(angle) * length, -limits.x + 40, limits.x - 40);
     const y = clamp(o.y + Math.sin(angle) * length, -limits.y + 30, limits.y - 30);
-    if (Math.hypot(player.x - x, player.y - y) > 235 - 100 * o.trust)
-      o.destination = { x, y };
+    if (Math.hypot(player.x - x, player.y - y) > 235 - 100 * o.trust) o.destination = { x, y };
     else o.waitUntil = time + 3;
   }
   return o.destination;
@@ -103,7 +122,8 @@ function moveOkapi(dt) {
   }
   const distance = Math.hypot(player.x - o.x, player.y - o.y);
   const target = okapiTarget(o, distance);
-  const dx = target ? target.x - o.x : 0, dy = target ? target.y - o.y : 0;
+  const dx = target ? target.x - o.x : 0,
+    dy = target ? target.y - o.y : 0;
   const remaining = Math.hypot(dx, dy);
   const vertical = remaining ? Math.abs(dy) / remaining : 0;
   const pace = o.refuge ? 224 - 56 * vertical : o.friendly ? 190 - 42 * vertical : 65;
@@ -122,7 +142,8 @@ function moveOkapi(dt) {
     const turnRate = 4.1 + 0.8 * o.gait;
     o.heading += clamp(angle * (1 - Math.exp(-9 * dt)), -turnRate * dt, turnRate * dt);
   }
-  const speed = Math.abs(angle) > 0.42 ? 0 : Math.min(pace, Math.sqrt(1.6 * acceleration * remaining), remaining * 6);
+  const speed =
+    Math.abs(angle) > 0.42 ? 0 : Math.min(pace, Math.sqrt(1.6 * acceleration * remaining), remaining * 6);
   const paceNow = oldSpeed + clamp(speed - oldSpeed, -acceleration * dt, acceleration * dt);
   if (paceNow > 10) o.lookAt = time + 0.32;
   o.turn = Math.cos(o.heading);
@@ -133,8 +154,8 @@ function moveOkapi(dt) {
   o.x = clamp(o.x + o.vx * dt, -limits.x, limits.x);
   o.y = clamp(o.y + o.vy * dt, -limits.y, limits.y);
   o.alert += ((o.refuge ? 1 : 0) - o.alert) * Math.min(1, dt * 7);
-  const greeting = o.friendly && time - o.greeting < 3 && near(o, player, 103)
-    && (player.x - o.x) * o.turn > 80;
+  const greeting =
+    o.friendly && time - o.greeting < 3 && near(o, player, 103) && (player.x - o.x) * o.turn > 80;
   o.nuzzle += ((greeting ? 1 : 0) - o.nuzzle) * (1 - Math.exp(-10 * dt));
   o.gait = clamp(paceNow / 65);
   const before = o.phase;
@@ -145,7 +166,9 @@ function moveOkapi(dt) {
     o.prints.push({
       x: o.x + (side * 8 * o.vy - 26 * o.vx) / paceNow,
       y: o.y + (-side * 6 * o.vx - 26 * o.vy) / paceNow,
-      angle: Math.atan2(o.vx, -o.vy), born: time, trust: o.trust,
+      angle: Math.atan2(o.vx, -o.vy),
+      born: time,
+      trust: o.trust,
       colour: palette[o.nextColour++ % palette.length].mid,
     });
   }
@@ -175,7 +198,8 @@ function drawOkapiLegs(c, o, forward, depth) {
       const along = end * 27 - side * 5;
       const spread = 11 + 4 * end * depth;
       legs.push({
-        end, side,
+        end,
+        side,
         x: along * forward - side * spread * depth,
         y: (along * depth + side * 12 * forward) * 0.17,
       });
@@ -209,10 +233,12 @@ function drawOkapiLegs(c, o, forward, depth) {
 // Side and end views share the same contours. The chest and rump overlap
 // progressively as the animal turns, while the neck keeps its width.
 function okapiBody(c, o, side, depth, sway, neck) {
-  const rump = -24 * side, chest = 23 * side;
+  const rump = -24 * side,
+    chest = 23 * side;
   const back = clamp(-depth * 2);
   const body = new Path2D();
-  const hip = rump - 16, shoulder = chest + 16;
+  const hip = rump - 16,
+    shoulder = chest + 16;
   body.moveTo(hip, -37);
   // Keep both shoulders tangent to the neck, including when seen end-on.
   body.bezierCurveTo(hip - 10, -60, hip - 3, -72, rump - 14 + 13 * side, -76);

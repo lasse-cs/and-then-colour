@@ -58,12 +58,14 @@ async function loadSounds() {
 // Recheck completion after decoding in case the player restarted meanwhile.
 function updateMusic() {
   if (isComplete() && audioCtx && !bloomRequest) {
-    bloomRequest = decodeSound('bloomScore').then((buffer) => {
-      bloomScore = buffer;
-      updateMusic();
-    }).catch(() => {
-      // Keep the opening loop playing when the optional track is unavailable.
-    });
+    bloomRequest = decodeSound('bloomScore')
+      .then((buffer) => {
+        bloomScore = buffer;
+        updateMusic();
+      })
+      .catch(() => {
+        // Keep the opening loop playing when the optional track is unavailable.
+      });
   }
   const buffer = isComplete() && bloomScore ? bloomScore : openingScore;
   if (!buffer || piano?.source.buffer === buffer) return;
