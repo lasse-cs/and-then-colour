@@ -1,0 +1,132 @@
+'use strict';
+// Decoding the two tracks once allows immediate, sample-timed effects and
+// uninterrupted looping, including when the game runs offline.
+let audioCtx, master, musicLevel, effectLevel, piano, foley;
+let unlocked = false,
+  muted = false,
+  soundTimer;
+const sliders = [document.getElementById('music'), document.getElementById('effects')];
+const prefsKey = 'inkbloom.audio.v1';
+try {
+  const saved = JSON.parse(localStorage.getItem(prefsKey));
+  if (saved) {
+    sliders.forEach((input) => {
+      input.value = saved[input.id];
+    });
+    muted = !!saved.muted;
+  }
+} catch {
+  /* Storage is optional for a local file or a private window. */
+}
+
+function saveLevels() {
+  try {
+    localStorage.setItem(
+      prefsKey,
+      JSON.stringify({ music: sliders[0].value, effects: sliders[1].value, muted }),
+    );
+  } catch {}
+}
+function applyLevels() {
+  const b = el('sound');
+  const silent = muted || sliders.every((s) => s.value === '0');
+  b.setAttribute('aria-pressed', String(!silent));
+  b.title = (silent ? 'Enable' : 'Mute') + ' sound (M)';
+  b.setAttribute('aria-label', (silent ? 'Enable' : 'Mute') + ' sound');
+  if (audioCtx) {
+    musicLevel.gain.value = +sliders[0].value / 100;
+    effectLevel.gain.value = +sliders[1].value / 100;
+  }
+  quiet = silent;
+}
+async function loadSounds() {
+  async function decode(id) {
+    const url = el(id).getAttribute('src');
+    const response = await fetch(url);
+    if (!response.ok) throw Error('Audio unavailable');
+    return audioCtx.decodeAudioData(await response.arrayBuffer());
+  }
+  const effects = decode('contact').then((buffer) => (foley = buffer));
+  const music = decode('score').then((buffer) => {
+    piano = audioCtx.createBufferSource();
+    piano.buffer = buffer;
+    piano.loop = true;
+    piano.connect(musicLevel);
+    piano.start();
+  });
+  await Promise.all([music, effects]);
+}
+function enableAudio() {
+  if (quiet || paused || document.hidden) return;
+  unlocked = true;
+  clearTimeout(soundTimer);
+  if (!audioCtx) {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return;
+    audioCtx = new Context();
+    master = audioCtx.createGain();
+    master.gain.value = 0;
+    master.connect(audioCtx.destination);
+    musicLevel = audioCtx.createGain();
+    effectLevel = audioCtx.createGain();
+    musicLevel.gain.value = +sliders[0].value / 100;
+    effectLevel.gain.value = +sliders[1].value / 100;
+    musicLevel.connect(master);
+    effectLevel.connect(master);
+    loadSounds().catch(() => {
+      el('audioHelp').hidden = false;
+    });
+  }
+  if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+  master.gain.setTargetAtTime(1, audioCtx.currentTime, 0.066);
+}
+function fadeAudio() {
+  if (!audioCtx) return;
+  clearTimeout(soundTimer);
+  master.gain.setTargetAtTime(0, audioCtx.currentTime, 0.014);
+  soundTimer = setTimeout(() => {
+    if (quiet || paused || document.hidden) audioCtx.suspend().catch(() => {});
+  }, 105);
+}
+function toggleSound() {
+  muted = !quiet;
+  if (!muted && sliders.every((s) => s.value === '0')) sliders.forEach((s) => (s.value = s.defaultValue));
+  applyLevels();
+  if (quiet) fadeAudio();
+  else enableAudio();
+  saveLevels();
+}
+sliders.forEach((input) =>
+  input.addEventListener('input', () => {
+    if (input.value !== '0') muted = false;
+    applyLevels();
+    saveLevels();
+  }),
+);
+function sample(offset, duration, gain, speed, delay = 0) {
+  if (!foley || quiet || paused || document.hidden) return;
+  const ac = audioCtx;
+  const source = ac.createBufferSource(),
+    level = ac.createGain();
+  source.buffer = foley;
+  source.playbackRate.value = speed;
+  level.gain.value = gain;
+  source.connect(level).connect(effectLevel);
+  source.start(ac.currentTime + delay, offset, duration);
+}
+// The first three seconds hold six shoe sounds. Keep each foot's own
+// timbre, alternating and avoiding exact repetitions.
+let lastShoe = -1,
+  lastWater = -1;
+function footstep(wet, side) {
+  const which = Math.floor(Math.random() * 3) * 2 + (side === 1 ? 0 : 1);
+  lastShoe = which === lastShoe ? (which + 2) % 6 : which;
+  sample(lastShoe * 0.5, 0.31, wet ? 0.075 : 0.095, 0.88 + Math.random() * 0.13);
+}
+function dipSound() {
+  lastWater = (lastWater + 1 + Math.floor(Math.random() * 2)) % 3;
+  sample(3 + lastWater, 0.72, 0.22, 0.91 + Math.random() * 0.15);
+}
+function bloomSound() {
+  sample(6, 3.2, 0.155, 0.89, 0.08);
+}
