@@ -137,13 +137,29 @@ function head(c, t, back, blink, look) {
 // The sleeves curve into the pockets. Their shape is fixed to the coat,
 // leaving the movement to the hem, scarf and changing weight on each foot.
 function drawCoat(c, profile, weight, g) {
-  const { back, swing: seated } = g;
+  const { back, swing: seated, coatColors } = g;
+  const [base, first, second] = coatColors.map((id) => palette[id].mid);
+  const fabric = base ?? paper;
   c.save();
   c.translate(0, -54);
   c.transform(1, 0, -0.08 * profile + 0.022 * weight, 1, 0, 0);
   c.scale(1 - profile * 0.14, 1);
   const coat = 'M-9 -6 Q-16 0 -16 13 L-22 32 Q-3 38 22 32 Q16 19 15 8 Q13 -5 7 -6Z';
-  fill(c, coat, paper);
+  fill(c, coat, fabric);
+  // Keep the two splashes on opposite sides, under the seams and buttons.
+  if (first) {
+    c.save();
+    c.clip(outlineOf(coat));
+    fill(c, 'M-25 24 Q-20 17 -14 20 C-8 23 -13 12 -6 14 Q-2 15 -4 21 C-6 25 4 20 2 27 Q1 30 -5 29 Q-11 29 -9 38 L-24 36Z', first);
+    oval(c, -3, 10, 1.8, 2.2, first);
+    oval(c, 8, 25, 2.1, 1.6, first);
+    if (second) {
+      fill(c, 'M5 0 C2 6 11 7 6 12 Q1 17 8 18 C14 17 9 24 17 23 L21 21 L18 1Z', second);
+      oval(c, 3, 21, 1.6, 1.7, second);
+      fill(c, 'M5 36 Q2 30 9 29 C16 29 11 21 17 23 Q21 25 24 23 L25 36Z', second);
+    }
+    c.restore();
+  }
   nib(c, coat, 2.1);
   fill(c, 'M-14 7Q-11 21 -19 32L-9 33L-7 19Z', ink, 0.095);
   stroke(c, 'M-19 28Q2 33 19 28 M-15 26L-11 23 M-12 27L-8 24', 1.18);
@@ -164,16 +180,18 @@ function drawCoat(c, profile, weight, g) {
     c.scale(side * (side === 1 ? 1 - 0.27 * profile : 1 + 0.17 * profile), 1);
     if (seated) {
       const sleeve = 'M11 1 Q14 1 19 8 L21 2 L28 4 Q26 22 18 19 Q12 16 10 12';
-      fill(c, sleeve, paper);
+      fill(c, sleeve, fabric);
       nib(c, sleeve, 1.8);
       stroke(c, 'M20 6L27 8 M16 13L19 9', 1.2);
       oval(c, 24, 1, 4.4, 5, ink);
       stroke(c, 'M22 0L25 1', 1, 0.9, paper);
     } else if (back) {
-      nib(c, 'M11 0 Q22 10 18 19L14 21L12 13', 1.65);
+      const sleeve = 'M11 0 Q22 10 18 19L14 21L12 13';
+      if (base) fill(c, sleeve, fabric);
+      nib(c, sleeve, 1.65);
     } else {
       const sleeve = 'M11 0 Q19 3 20 12 L15 22 L8 18 L12 10 L10 5';
-      fill(c, sleeve, paper);
+      fill(c, sleeve, fabric);
       nib(c, sleeve, 1.85);
       stroke(c, 'M9 16L16 20 M7 18L17 24', 1.45);
       stroke(c, 'M12 11L15 12', 1.15, 0.77);
@@ -183,7 +201,9 @@ function drawCoat(c, profile, weight, g) {
   c.restore();
 }
 function drawGirl(c, g, t) {
-  const walk = g.gait;
+  const progress = g.jumpStart === null ? 0 : clamp((t - g.jumpStart) / jumpDuration);
+  const hop = 4 * progress * (1 - progress);
+  const walk = g.gait * (1 - hop);
   const profile = Math.abs(g.dx) * walk;
   const weight = Math.sin(Math.PI * g.phase) * walk;
   const rise = (1 - Math.cos(tau * g.phase)) * 0.5 * walk;
@@ -193,10 +213,20 @@ function drawGirl(c, g, t) {
   c.save();
   c.translate(g.x, g.y);
   c.scale(g.dir * g.size, g.size);
-  haze(c, 0, 0, 50, 8, 0.19);
-  stroke(c, 'M-34 1Q-16 -2 8 0T35 1 M-22 4L18 3M-42 2L-37 2', 1.21, 0.58);
-  const feet = [footPose(g, -1), footPose(g, 1)].sort((a, b) => a.y - b.y);
-  for (const f of feet) oval(c, f.x, f.y + 1, 9, 1.85, ink, 0.14 * (1 - f.lift / 8));
+  haze(c, 0, 0, 50 - 16 * hop, 8, 0.19 - 0.08 * hop);
+  stroke(c, 'M-34 1Q-16 -2 8 0T35 1 M-22 4L18 3M-42 2L-37 2', 1.21, 0.58 * (1 - hop));
+  const feet = [footPose(g, -1), footPose(g, 1)];
+  for (const f of feet) oval(c, f.x, f.y + 1, 9, 1.85, ink, 0.14 * (1 - f.lift / 8) * (1 - hop));
+  if (hop) {
+    c.translate(0, -36 * hop);
+    for (const [i, f] of feet.entries()) {
+      const right = i === 1;
+      f.x = lerp(f.x, right ? 10 : -10, hop);
+      f.lift = lerp(f.lift, right ? 4 : 10, hop);
+      f.angle = lerp(f.angle, right ? -0.32 : 0.46, hop);
+    }
+  }
+  feet.sort((a, b) => a.y - b.y);
   for (const [i, f] of feet.entries())
     drawLeg(c, f, bob, profile, g.color < 0 ? paper : colour, g.back, i === 0 && profile > 0.4);
   c.translate(sway, bob);

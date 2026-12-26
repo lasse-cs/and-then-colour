@@ -22,7 +22,9 @@ const player = {
   dx: 0,
   dy: 1,
   color: -1,
-
+  puddle: null,
+  jumpStart: null,
+  coatColors: [],
   size: 1,
 };
 let aim = null,
@@ -237,6 +239,7 @@ function bloom(tree, id) {
     const count = inBloom();
     if (count === woods.length) {
       complete = true;
+      player.coatColors.push(id);
       announce('Every tree is in bloom!', 6);
       for (let i = 0; i < 6; i++) scatter(tree.x - 150 + i * 60, tree.y - 180, i % 3, 12);
     } else announce(count + ' of ' + woods.length + ' trees in bloom', 2.7);
@@ -250,6 +253,42 @@ function getPaint(p) {
   dipSound();
   if (first) announce('Take the colour to a tree', 5);
 }
+const jumpDuration = 0.4;
+function enterPuddle(g) {
+  // Leave a small margin so steering along the rim can't trigger repeated hops.
+  if (g.puddle && near(g, g.puddle, 84 * g.puddle.size)) return;
+  g.puddle = puddles.find((p) => near(g, p, 76 * p.size));
+  if (!g.puddle) return;
+  if (!complete) {
+    if (g.color !== g.puddle.id) getPaint(g.puddle);
+    return;
+  }
+  g.color = g.puddle.id;
+  g.jumpStart = time;
+}
+
+// The spray spreads out from the boots, then falls back through the ripple.
+function drawSplash(c, ring, age) {
+  if (reduced || age >= 0.54) return;
+  const col = palette[ring.id];
+  c.save();
+  c.translate(ring.x, ring.y);
+  for (const side of [-1, 1]) {
+    c.save();
+    c.scale(side, 1);
+    for (let i = 0; i < 6; i++) {
+      const u = clamp(age / (0.38 + 0.03 * i));
+      const x = 7 + u * (55 + 11 * i);
+      const y = -4 * u * (1 - u) * (20 + ((i * 17 + side * 6) % 31)) + u * (i % 3 - 1) * 9;
+      const size = (i % 2 ? 3 : 4.6) * (1 - u * u);
+      oval(c, x, y, size * 1.55, size, i % 3 ? col.mid : col.light, 1, (u - 0.5) * 2.4);
+      if (i % 2 === 0) oval(c, x - 1, y - 1, size * 0.42, size * 0.26, paper, 0.9);
+    }
+    c.restore();
+  }
+  c.restore();
+}
+
 function step(g, dx, dy, side, offset) {
   footstep(g.color !== -1, side);
   stepNearDoodles(g, time);
@@ -317,16 +356,24 @@ function walk(dt) {
       g.dx = dx;
       g.dy = dy;
       g.gait = clamp(g.gait + dt * 8);
-      for (const p of puddles) if (p.id !== g.color && near(p, g, 76 * p.size)) getPaint(p);
+      enterPuddle(g);
       const before = g.phase;
       g.phase = (g.phase + travel / length) % 2;
-      if (Math.floor(before) !== Math.floor(g.phase)) {
+      if (g.jumpStart === null && Math.floor(before) !== Math.floor(g.phase)) {
         // The planted foot strikes as the other boot lifts, revealing its print.
         step(g, dx, dy, g.phase < 1 ? -1 : 1, (0.5 + (g.phase % 1)) * length);
       }
       if (g.color >= 0)
         for (const tree of woods) if (near(g, tree, 124 * tree.size + 16)) bloom(tree, g.color);
     }
+  }
+  // Finish even if a tap ended at the centre or the player released a key.
+  if (g.jumpStart !== null && (reduced || time - g.jumpStart >= jumpDuration)) {
+    g.jumpStart = null;
+    if (!g.coatColors.includes(g.color)) g.coatColors.push(g.color);
+    rings.push({ x: g.x, y: g.y, start: time, id: g.color, splash: true });
+    dipSound();
+    stepNearDoodles(g, time);
   }
   if (!walking) {
     g.gait = clamp(g.gait - dt * 6);
@@ -469,10 +516,11 @@ function paintScene() {
   rings = rings.filter((p) => time - p.start < 0.77);
   for (const p of rings) {
     const a = (time - p.start) / 0.77,
-      r = 30 + a * 76,
+      r = p.splash ? 9 + a * 63 : 30 + a * 76,
       b = new Path2D();
     b.ellipse(p.x, p.y, r, r * 0.4, 0, 0, tau);
     stroke(c, b, 2.8, 1 - a, '#ffffff');
+    if (p.splash) drawSplash(c, p, time - p.start);
   }
   if (aim) {
     const cursor = new Path2D();
@@ -538,7 +586,7 @@ function pause() {
   fadeAudio();
   el('progress').textContent = inBloom() + ' of ' + woods.length + ' trees in bloom';
   el('note').textContent = complete
-    ? 'Every tree is in bloom. Try another puddle to change their colours.'
+    ? 'Every tree is in bloom. Jump in a puddle to splash and change colour!'
     : 'Step into a puddle, then walk near a tree to bring its leaves back.';
   el('controls').textContent = matchMedia('(pointer:coarse)').matches
     ? 'Tap to walk, or hold and drag to steer.'
@@ -564,6 +612,9 @@ function restart() {
     dx: 0,
     dy: 1,
     color: -1,
+    puddle: null,
+    jumpStart: null,
+    coatColors: [],
   });
   camera.x = camera.y = 0;
   woods.forEach((o) => {
