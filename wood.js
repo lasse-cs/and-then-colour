@@ -322,23 +322,23 @@ function leavesFor(tree) {
   return leaves;
 }
 // Preserve the flutter of each leaf, reusing its ink and veins.
-const leafStamps = new Map();
+const leafStamps = new Map(palette.map((col) => [col, []]));
 function leaf(c, x, y, rot, size, tone, col) {
-  const key = col.mid + tone;
-  if (!leafStamps.has(key)) {
+  const stamps = leafStamps.get(col);
+  if (!stamps[tone]) {
     const stamp = surface(18, 32, 2);
     stamp.translate(9, 30);
     const d = 'M0 0 Q-11 -10 1 -27 Q13 -11 0 0';
     fill(stamp, d, [col.mid, col.light, col.mid, col.wash][tone], 0.93);
     stroke(stamp, d, 1.24, 0.83);
     stroke(stamp, 'M0 -1 Q-2 -10 1 -24 M-1 -9L4 -14 M-1 -14L-4 -17', 0.96, 0.88);
-    leafStamps.set(key, stamp.canvas);
+    stamps[tone] = stamp.canvas;
   }
   c.save();
   c.translate(x, y);
   c.rotate(rot);
   c.scale(size, size);
-  c.drawImage(leafStamps.get(key), -9, -30, 18, 32);
+  c.drawImage(stamps[tone], -9, -30, 18, 32);
   c.restore();
 }
 function drawTree(c, tr, t, person) {
@@ -357,8 +357,14 @@ function drawTree(c, tr, t, person) {
     else bird(c, -92, -191, t, 1);
   }
   if (tr.color >= 0) {
-    let age = t - tr.start;
+    const age = t - tr.start;
+    // Test in tree coordinates, allowing for a fully rotated 32px stamp at 1.14x.
+    const cx = (camera.x - tr.x) * tr.dir / tr.size;
+    const cy = (camera.y - tr.y) / tr.size;
+    const halfWidth = viewW / (2 * tr.size) + 38;
+    const halfHeight = viewH / (2 * tr.size) + 38;
     for (const l of tr.leaves) {
+      if (Math.abs(l.x - cx) > halfWidth || Math.abs(l.y - cy) > halfHeight) continue;
       let ratio = clamp((age - l.delay) * 2.8);
       if (!ratio && tr.previous < 0) continue;
       let col = palette[ratio < 1 && tr.previous >= 0 ? tr.previous : tr.color];
