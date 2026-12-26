@@ -1,4 +1,9 @@
-'use strict';
+import { stroke, surface, fill, paper, ink, nib, oval, palette } from './pen.js';
+import { random, tau, clamp } from './math.js';
+import { reduced, view } from './viewport.js';
+import { drawSeatedGirl } from './girl.js';
+import { camera } from './state.js';
+
 // Paths stay open at each fork. The last few strokes of each branch are
 // also the anchor points for the coloured leaves that grow there.
 const treesInPen = [
@@ -363,8 +368,8 @@ function drawTree(c, tr, t, person) {
     // Test in tree coordinates, allowing for a fully rotated 32px stamp at 1.14x.
     const cx = ((camera.x - tr.x) * tr.dir) / tr.size;
     const cy = (camera.y - tr.y) / tr.size;
-    const halfWidth = viewW / (2 * tr.size) + 38;
-    const halfHeight = viewH / (2 * tr.size) + 38;
+    const halfWidth = view.viewW / (2 * tr.size) + 38;
+    const halfHeight = view.viewH / (2 * tr.size) + 38;
     for (const l of tr.leaves) {
       if (Math.abs(l.x - cx) > halfWidth || Math.abs(l.y - cy) > halfHeight) continue;
       let ratio = clamp((age - l.delay) * 2.8);
@@ -383,3 +388,6 @@ function drawTree(c, tr, t, person) {
   }
   c.restore();
 }
+const treeImages = treesInPen.map((_, i) => sketchTree(i));
+
+export { swingGround, leaf, drawTree, swingOffset, leavesFor };

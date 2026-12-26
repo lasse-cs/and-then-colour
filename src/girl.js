@@ -1,9 +1,9 @@
-'use strict';
-const FOOT_SPACING = 6.7;
-const STRIDE = { horizontal: 39, vertical: 24 };
-// One unit of phase is a step. The front foot stays on the same patch of paper
-// as the body passes over it. The other foot rolls off the toe and comes through.
-const stepLength = (dx, dy) => 1 / Math.hypot(dx / STRIDE.horizontal, dy / STRIDE.vertical);
+import { tau, clamp, lerp } from './math.js';
+import { stepLength, FOOT_SPACING, jumpDuration } from './gameplay/motion.js';
+import { stroke, ink, fill, paper, nib, oval, palette, outlineOf, haze } from './pen.js';
+import { isComplete } from './world/objects.js';
+import { reduced } from './viewport.js';
+
 function footPose(g, side) {
   const phase = (g.phase + (side === 1 ? 0 : 1)) % 2;
   const through = Math.max(0, phase - 1);
@@ -266,3 +266,5 @@ function drawUpperBody(c, g, t, profile, weight, colour) {
   head(c, t, g.back, t % 4.83 > 4.66 || (t % 9.1 > 1.67 && t % 9.1 < 1.78), profile);
   c.restore();
 }
+
+export { drawGirl, drawSeatedGirl };

@@ -1,16 +1,12 @@
-'use strict';
+import { tau, random } from './math.js';
+
 const ink = '#202f4f',
-  paper = '#fbfaf5',
-  tau = 2 * Math.PI;
-const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(x, b));
-const lerp = (a, b, t) => a + t * (b - a);
-function random(seed) {
-  let n = seed;
-  return function () {
-    n = (Math.imul(n, 1664525) + 1013904223) >>> 0;
-    return n / 4294967296;
-  };
-}
+  paper = '#fbfaf5';
+const palette = [
+  { name: 'Rose', mid: '#fa415f', dark: '#c92553', light: '#ff928b', wash: '#ff6279' },
+  { name: 'Blue', mid: '#259fe8', dark: '#166ac4', light: '#72e5ff', wash: '#5bc4f9' },
+  { name: 'Gold', mid: '#ffbf19', dark: '#e58808', light: '#ffed67', wash: '#ffd640' },
+];
 function surface(width, height, scale = 1) {
   const canvas = document.createElement('canvas');
   canvas.width = Math.ceil(width * scale);
@@ -97,11 +93,6 @@ function makePaper(width, height) {
     haze(c, width * r(), height * r(), 180, 170, 0.046, r() > 0.46 ? '#ffffff' : '#c1b496');
   return c.canvas;
 }
-const palette = [
-  { name: 'Rose', mid: '#fa415f', dark: '#c92553', light: '#ff928b', wash: '#ff6279' },
-  { name: 'Blue', mid: '#259fe8', dark: '#166ac4', light: '#72e5ff', wash: '#5bc4f9' },
-  { name: 'Gold', mid: '#ffbf19', dark: '#e58808', light: '#ffed67', wash: '#ffd640' },
-];
 // A pigment pool is built up from translucent, displaced layers. Reuse the
 // same silhouette and granulation across frames so the paint stays still.
 function splodge(r, wx, hy, variance, points = 15) {
@@ -215,3 +206,20 @@ function drawPuddle(c, p, time) {
   }
   c.restore();
 }
+
+export {
+  nib,
+  stroke,
+  fill,
+  palette,
+  oval,
+  paper,
+  ink,
+  outlineOf,
+  haze,
+  surface,
+  makePaper,
+  drawPuddle,
+  sparkle,
+  paintPool,
+};

@@ -1,4 +1,7 @@
-'use strict';
+import { nib, stroke, fill, palette, oval, paper } from './pen.js';
+import { reduced, visible } from './viewport.js';
+import { clamp, lerp, near } from './math.js';
+
 // The pattern is only ink. One closed outline holds the whole wash.
 function cobble(outline, pattern) {
   const face = new Path2D(outline);
@@ -286,3 +289,14 @@ function resetDoodles() {
     }
   paintedDoodles.clear();
 }
+
+export {
+  dandelions,
+  stepNearDoodles,
+  releaseSeeds,
+  paintedDoodles,
+  placeDoodle,
+  doodleCells,
+  drawDoodlePaint,
+  resetDoodles,
+};

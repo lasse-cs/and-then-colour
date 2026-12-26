@@ -26,7 +26,7 @@ jobs:
       - name: Stage only game files and test the published layout
         run: |
           mkdir _site
-          cp -r index.html game.css garden.js game.js girl.js doodles.js okapi.js pen.js sound.js wood.js assets _site/
+          cp -r index.html game.css src assets _site/
           python -m http.server 3000 --directory _site &
           curl --retry 5 --retry-connrefused -fsS http://localhost:3000/ >/dev/null
           python tests/garden.py

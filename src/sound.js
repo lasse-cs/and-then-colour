@@ -1,4 +1,8 @@
-'use strict';
+import { el } from './viewport.js';
+import { isComplete } from './world/objects.js';
+import { game } from './state.js';
+
+let quiet = false;
 const CROSSFADE = { fadeOut: 0.42, fadeIn: 0.65, stopAfter: 3 };
 // Decoding the audio once allows immediate, sample-timed effects and
 // uninterrupted looping, including when the game runs offline.
@@ -86,7 +90,7 @@ function updateMusic() {
   piano = { source, level };
 }
 function enableAudio() {
-  if (quiet || paused || document.hidden) return;
+  if (quiet || game.paused || document.hidden) return;
   unlocked = true;
   clearTimeout(soundTimer);
   if (!audioCtx) {
@@ -114,7 +118,7 @@ function fadeAudio() {
   clearTimeout(soundTimer);
   master.gain.setTargetAtTime(0, audioCtx.currentTime, 0.014);
   soundTimer = setTimeout(() => {
-    if (quiet || paused || document.hidden) audioCtx.suspend().catch(() => {});
+    if (quiet || game.paused || document.hidden) audioCtx.suspend().catch(() => {});
   }, 105);
 }
 function toggleSound() {
@@ -133,7 +137,7 @@ sliders.forEach((input) =>
   }),
 );
 function sample(offset, duration, gain, speed, delay = 0) {
-  if (!foley || quiet || paused || document.hidden) return;
+  if (!foley || quiet || game.paused || document.hidden) return;
   const ac = audioCtx;
   const source = ac.createBufferSource(),
     level = ac.createGain();
@@ -159,3 +163,19 @@ function dipSound() {
 function bloomSound() {
   sample(6, 3.2, 0.155, 0.89, 0.08);
 }
+
+export {
+  openingScore,
+  foley,
+  piano,
+  bloomRequest,
+  bloomSound,
+  updateMusic,
+  dipSound,
+  footstep,
+  applyLevels,
+  fadeAudio,
+  enableAudio,
+  toggleSound,
+  unlocked,
+};

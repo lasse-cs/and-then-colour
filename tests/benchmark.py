@@ -3,21 +3,22 @@
 import shutil
 import sys
 from playwright.sync_api import sync_playwright
+from modules import load_game
 
 url = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:3000/'
 
-# The same benchmark also runs on the original game.
+
 measure = """async () => {
   const cpu = [], intervals = [];
   let last = await new Promise(requestAnimationFrame);
   for (let i = 0; i < 145; i++) {
     const now = await new Promise(requestAnimationFrame);
-    time += 1 / 60;
-    camera.x = 180 * Math.sin(time * .8);
-    camera.y = 50 * Math.cos(time * .7);
+    game.time += 1 / 60;
+    camera.x = 180 * Math.sin(game.time * .8);
+    camera.y = 50 * Math.cos(game.time * .7);
     const start = performance.now();
     if (typeof stepNearDoodles==='function' && i%15===0)
-      stepNearDoodles({x:camera.x,y:camera.y,color:1}, time);
+      stepNearDoodles({x:camera.x,y:camera.y,color:1}, game.time);
     paintScene();
     if (i >= 25) {
       cpu.push(performance.now() - start);
@@ -38,9 +39,9 @@ measure = """async () => {
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which('chromium'))
     page = browser.new_page(viewport={'width': 1280, 'height': 720})
-    page.goto(url)
-    page.wait_for_function('time > 0.2')
-    page.evaluate('paused=true; window.rng=random(311);')
+    load_game(page, url)
+    page.wait_for_function('game.time > 0.2')
+    page.evaluate('game.paused=true; window.rng=random(311);')
     print('Opening', page.evaluate(measure), flush=True)
     page.evaluate('''() => {
       for (const tree of woods) {
@@ -52,8 +53,8 @@ with sync_playwright() as pw:
           x: (rng()-.5)*2060, y: (rng()-.5)*1280, id: i%3,
           seed: rng(), side: i%2 ? 1 : -1, start: -6, angle: rng()*tau,
         };
-        prints.push(mark);
-        if (i < 650) flowers.push({...mark});
+        game.prints.push(mark);
+        if (i < 650) game.flowers.push({...mark});
       }
     }''')
     print('Full trail', page.evaluate(measure), flush=True)

@@ -8,6 +8,4 @@ export default [
     languageOptions: { globals: globals.browser },
     rules: { 'no-empty': ['error', { allowEmptyCatch: true }] },
   },
-  // Classic scripts currently share global bindings.
-  { files: ['*.js'], rules: { 'no-undef': 'off', 'no-unused-vars': 'off' } },
 ];

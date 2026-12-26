@@ -1,4 +1,56 @@
-'use strict';
+import { player, camera, game, keys } from './state.js';
+import { openingSwing, woods, puddles, isComplete } from './world/objects.js';
+import { resetOkapi, drawHooves, okapi, drawOkapi, moveOkapi, greetOkapi } from './okapi.js';
+import { swingGround, leaf, drawTree, swingOffset } from './wood.js';
+import {
+  treePlacements,
+  poolPlacements,
+  positionFor,
+  GROUND,
+  decorative,
+  portraitDoodles,
+  framingFor,
+  limits,
+} from './world/garden.js';
+import {
+  doodleCells,
+  dandelions,
+  paintedDoodles,
+  placeDoodle,
+  stepNearDoodles,
+  releaseSeeds,
+  drawDoodlePaint,
+  resetDoodles,
+} from './doodles.js';
+import {
+  surface,
+  haze,
+  stroke,
+  oval,
+  makePaper,
+  palette,
+  paper,
+  fill,
+  drawPuddle,
+  sparkle,
+  ink,
+} from './pen.js';
+import { random, near, tau, clamp, lerp } from './math.js';
+import { view, canvas, ctx, el, reduced, visible } from './viewport.js';
+import {
+  bloomSound,
+  updateMusic,
+  dipSound,
+  footstep,
+  applyLevels,
+  fadeAudio,
+  enableAudio,
+  toggleSound,
+  unlocked,
+} from './sound.js';
+import { FOOT_SPACING, stepLength, jumpDuration } from './gameplay/motion.js';
+import { drawGirl } from './girl.js';
+
 // Trail caps bound memory. Cache only after the last animated frame.
 const TRAILS = { prints: 1700, flowers: 650, tileSize: 256, printSeconds: 5, flowerSeconds: 3 };
 const PUDDLE = { enterRadius: 76, exitRadius: 84, rippleSeconds: 0.77 };
@@ -7,35 +59,6 @@ const CAMERA = { margin: 0.105, response: 5.5, verticalOffset: 62 };
 const WALK = { accelerate: 8, brake: 6, faceThreshold: 0.14, backThreshold: -0.58 };
 const FLOWERS = { seedThreshold: 0.42, puddleClearance: 98, spacing: 41 };
 
-const el = (id) => document.getElementById(id);
-const canvas = el('world'),
-  ctx = canvas.getContext('2d', { alpha: false });
-const treeImages = treesInPen.map((_, i) => sketchTree(i));
-const paintImages = palette.map((_, i) => paintPool(i));
-let width, height, zoom, dpr, sheet, ground, viewW, viewH;
-let time = 0,
-  lastTimestamp,
-  paused = false,
-  quiet = false;
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const camera = { x: 0, y: 0 },
-  keys = new Set();
-const player = { size: 1 };
-let aim = null,
-  held = null,
-  hintAt = 0,
-  firstStep = false,
-  bloomCount = 0;
-const isComplete = () => bloomCount === woods.length;
-let prints = [],
-  flowers = [],
-  sparks = [],
-  rings = [];
-const woods = treePlacements.map(({ key, x, y, type, size, dir, bird, seed }) => {
-  const tree = { key, x, y, type, size, dir, bird, seed, color: -1, previous: -1, start: 0 };
-  return { ...tree, leaves: leavesFor(tree) };
-});
-const openingSwing = woods.find((tree) => tree.key === 'opening-swing');
 function resetCharacters() {
   Object.assign(player, { color: -1, puddle: null, jumpStart: null, coatColors: [] });
   sitOn(openingSwing);
@@ -52,17 +75,8 @@ function sitOn(tree) {
     dx: 0,
     dy: 1,
   });
-  aim = null;
+  game.aim = null;
 }
-const puddles = poolPlacements.map(({ key, x, y, id, size }) => ({
-  key,
-  x,
-  y,
-  id,
-  size,
-  image: paintImages[id],
-}));
-const near = (a, b, d = 125) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.55) < d;
 let portrait, layout;
 function frameOpening(framing) {
   portrait = framing === 'portrait';
@@ -137,35 +151,38 @@ function prepareGround() {
       y = edge ? d * (690 + 30 * r()) : z * 686;
     placeDoodle(c, x, y, 0.45 + r() * 0.54, 'tuft', d, 0.52);
   }
-  ground = c.canvas;
+  view.ground = c.canvas;
 }
 function resize(restarting = false) {
-  width = window.innerWidth;
-  height = window.innerHeight;
-  dpr = Math.min(2, window.devicePixelRatio || 1);
-  canvas.width = width * dpr;
-  canvas.height = height * dpr;
+  view.width = window.innerWidth;
+  view.height = window.innerHeight;
+  view.dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = view.width * view.dpr;
+  canvas.height = view.height * view.dpr;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  const framing = framingFor(width, height);
-  if (!firstStep && framing !== layout) {
+  const framing = framingFor(view.width, view.height);
+  if (!game.firstStep && framing !== layout) {
     layout = framing;
     frameOpening(framing);
     resetCharacters();
   } else if (restarting) resetCharacters();
-  zoom = framing === 'portrait' ? Math.min(width / 642, height / 1050) : Math.min(width / 1380, height / 790);
-  viewW = width / zoom;
-  viewH = height / zoom;
-  sheet = makePaper(Math.floor(width * dpr), Math.floor(height * dpr));
+  view.zoom =
+    framing === 'portrait'
+      ? Math.min(view.width / 642, view.height / 1050)
+      : Math.min(view.width / 1380, view.height / 790);
+  view.viewW = view.width / view.zoom;
+  view.viewH = view.height / view.zoom;
+  view.sheet = makePaper(Math.floor(view.width * view.dpr), Math.floor(view.height * view.dpr));
 }
 function announce(message, duration = 3.2) {
   el('message').textContent = message;
   el('message').classList.add('show');
-  hintAt = time + duration;
+  game.hintAt = game.time + duration;
 }
 function hideInstructions() {
-  if (firstStep) return;
-  firstStep = true;
+  if (game.firstStep) return;
+  game.firstStep = true;
   el('guidance').classList.add('hide');
   el('page').classList.add('walking');
 }
@@ -174,12 +191,12 @@ function scatter(x, y, id, n, strength = 1) {
   for (let i = 0; i < n; i++) {
     let a = Math.random() * tau,
       f = (0.28 + Math.random() * 0.9) * strength;
-    sparks.push({
+    game.sparks.push({
       x,
       y,
       vx: Math.cos(a) * f * 112,
       vy: (Math.sin(a) * 90 - 105) * f,
-      start: time,
+      start: game.time,
       life: 0.4 + Math.random() * 0.65,
       id,
       sz: 2 + Math.random() * 5,
@@ -192,28 +209,27 @@ function bloom(tree, id) {
   const first = tree.color < 0;
   tree.previous = tree.color;
   tree.color = id;
-  tree.start = time;
+  tree.start = game.time;
   scatter(tree.x, tree.y - 20, id, 22, 1.4);
   bloomSound();
   if (first) {
-    bloomCount++;
+    game.bloomCount++;
     if (isComplete()) {
       updateMusic();
       player.coatColors.push(id);
       announce('Every tree is in bloom!', 6);
       for (let i = 0; i < 6; i++) scatter(tree.x - 150 + i * 60, tree.y - 180, i % 3, 12);
-    } else announce(bloomCount + ' of ' + woods.length + ' trees in bloom', 2.7);
+    } else announce(game.bloomCount + ' of ' + woods.length + ' trees in bloom', 2.7);
   }
 }
 function getPaint(p) {
   const first = player.color === -1;
   player.color = p.id;
-  rings.push({ x: p.x, y: p.y, start: time, id: p.id });
+  game.rings.push({ x: p.x, y: p.y, start: game.time, id: p.id });
   scatter(player.x, player.y, p.id, 23);
   dipSound();
   if (first) announce('Take the colour to a tree', 5);
 }
-const jumpDuration = 0.4;
 function enterPuddle(g) {
   // Leave a small margin so steering along the rim can't trigger repeated hops.
   if (g.puddle && near(g, g.puddle, PUDDLE.exitRadius * g.puddle.size)) return;
@@ -224,7 +240,7 @@ function enterPuddle(g) {
     return;
   }
   g.color = g.puddle.id;
-  g.jumpStart = time;
+  g.jumpStart = game.time;
 }
 
 // The spray spreads out from the boots, then falls back through the ripple.
@@ -251,22 +267,22 @@ function drawSplash(c, ring, age) {
 
 function step(g, dx, dy, side, offset) {
   footstep(g.color !== -1, side);
-  stepNearDoodles(g, time);
+  stepNearDoodles(g, game.time);
   if (g.color < 0) return;
   const x = g.x - dx * offset + dy * side * FOOT_SPACING,
     y = g.y - dy * offset - dx * side * 5;
   const seed = Math.random(),
     id = g.color;
-  prints.push({ x, y, angle: Math.atan2(dx, -dy), start: time, id, side, seed });
-  if (prints.length > TRAILS.prints) tracks.discard(prints);
+  game.prints.push({ x, y, angle: Math.atan2(dx, -dy), start: game.time, id, side, seed });
+  if (game.prints.length > TRAILS.prints) tracks.discard(game.prints);
   const spot = { x: x + dy * side * (16 + seed * 21), y: y - dx * side * (16 + seed * 14) };
   if (
     seed > FLOWERS.seedThreshold &&
     !puddles.some((p) => near(p, spot, FLOWERS.puddleClearance)) &&
-    !flowers.some((p) => near(p, spot, FLOWERS.spacing))
+    !game.flowers.some((p) => near(p, spot, FLOWERS.spacing))
   ) {
-    flowers.push({ ...spot, id, start: time, side, seed });
-    if (flowers.length > TRAILS.flowers) petals.discard(flowers);
+    game.flowers.push({ ...spot, id, start: game.time, side, seed });
+    if (game.flowers.length > TRAILS.flowers) petals.discard(game.flowers);
   }
   if (seed > 0.79) scatter(x, y, id, 3, 0.34);
 }
@@ -277,17 +293,17 @@ function walk(dt) {
   let dy = +(keys.has('s') || keys.has('arrowdown')) - +(keys.has('w') || keys.has('arrowup'));
   let remaining = Infinity;
   if (dx || dy) {
-    aim = null;
-    held = null;
+    game.aim = null;
+    game.held = null;
   }
-  if (held && !held.swing && time - held.start > HOLD_SECONDS) aimAt(held, false);
-  if (aim) {
-    dx = aim.x - g.x;
-    dy = aim.y - g.y;
+  if (game.held && !game.held.swing && game.time - game.held.start > HOLD_SECONDS) aimAt(game.held, false);
+  if (game.aim) {
+    dx = game.aim.x - g.x;
+    dy = game.aim.y - g.y;
     remaining = Math.hypot(dx, dy);
     if (remaining < 1) {
-      if (aim.swing) sitOn(aim.swing);
-      aim = null;
+      if (game.aim.swing) sitOn(game.aim.swing);
+      game.aim = null;
       dx = dy = 0;
     }
   }
@@ -310,7 +326,7 @@ function walk(dt) {
       g.y = ny;
       for (const d of dandelions) {
         const touching = near(g, d, 42);
-        if (touching && !d.touching) releaseSeeds(d, time);
+        if (touching && !d.touching) releaseSeeds(d, game.time);
         d.touching = touching;
       }
       const length = stepLength(dx, dy);
@@ -331,23 +347,23 @@ function walk(dt) {
     }
   }
   // Finish even if a tap ended at the centre or the player released a key.
-  if (g.jumpStart !== null && (reduced || time - g.jumpStart >= jumpDuration)) {
+  if (g.jumpStart !== null && (reduced || game.time - g.jumpStart >= jumpDuration)) {
     g.jumpStart = null;
     if (!g.coatColors.includes(g.color)) g.coatColors.push(g.color);
-    rings.push({ x: g.x, y: g.y, start: time, id: g.color, splash: true });
+    game.rings.push({ x: g.x, y: g.y, start: game.time, id: g.color, splash: true });
     dipSound();
-    stepNearDoodles(g, time);
+    stepNearDoodles(g, game.time);
   }
   if (!walking) {
     g.gait = clamp(g.gait - dt * WALK.brake);
     if (!g.gait) g.phase = Math.floor(g.phase) + 0.5;
   }
-  if (firstStep && g.color < 0 && !hintAt) announce('Step into a puddle of paint', 4.5);
-  if (time > hintAt && hintAt > 0) {
+  if (game.firstStep && g.color < 0 && !game.hintAt) announce('Step into a puddle of paint', 4.5);
+  if (game.time > game.hintAt && game.hintAt > 0) {
     el('message').classList.remove('show');
-    hintAt = -1;
+    game.hintAt = -1;
   }
-  if (!firstStep) return;
+  if (!game.firstStep) return;
   // Keep the opening view steady while she walks towards the centre.
   // Otherwise the camera can pull a held pointer behind her on the first step.
   camera.leftMargin = Math.min(camera.leftMargin, Math.max(0, -g.x));
@@ -356,8 +372,8 @@ function walk(dt) {
     return Math.sign(pos) * clamp((Math.abs(pos) - margin) * 1.04, 0, Math.max(0, limit + 300 - span * 0.5));
   };
   const delay = reduced ? 1 : 1 - Math.exp(-CAMERA.response * dt);
-  camera.x = lerp(camera.x, pursue(g.x, viewW, limits.x, camera.leftMargin), delay);
-  camera.y = lerp(camera.y, pursue(g.y - CAMERA.verticalOffset, viewH, limits.y), delay);
+  camera.x = lerp(camera.x, pursue(g.x, view.viewW, limits.x, camera.leftMargin), delay);
+  camera.y = lerp(camera.y, pursue(g.y - CAMERA.verticalOffset, view.viewH, limits.y), delay);
 }
 function drawPrint(c, p) {
   c.save();
@@ -365,7 +381,7 @@ function drawPrint(c, p) {
   c.rotate(p.angle);
   c.scale(p.side, 1);
   let k = palette[p.id],
-    age = time - p.start;
+    age = game.time - p.start;
   c.globalAlpha = 0.94 - 0.26 * clamp(age / TRAILS.printSeconds);
   haze(c, 0, 0, 21 + p.seed * 9, 28, 0.22, k.wash);
   fill(c, 'M-5 1 Q-8 -10 -1 -10 Q7 -10 5 0 Q4 3 -5 1 M-4 4L4 4 Q6 11 0 10 Q-5 11 -4 4', k.mid);
@@ -377,12 +393,14 @@ function drawPrint(c, p) {
 function flower(c, f) {
   const col = palette[f.id],
     h = 16 + 19 * f.seed;
-  const a = clamp((time - f.start - 0.1) * 2.4);
+  const a = clamp((game.time - f.start - 0.1) * 2.4);
   if (a <= 0) return;
   c.save();
   c.translate(f.x, f.y);
   c.scale(f.side * a, a);
-  c.rotate(0.06 * Math.sin(time * 2 + f.seed * 10) * clamp(TRAILS.flowerSeconds - (time - f.start)));
+  c.rotate(
+    0.06 * Math.sin(game.time * 2 + f.seed * 10) * clamp(TRAILS.flowerSeconds - (game.time - f.start)),
+  );
   stroke(c, 'M0 1Q-3 -10 4 ' + -h, 1.27, 0.86);
   leaf(c, 0, -4, 1.05, 0.49, 1, col);
   leaf(c, 1, -9, -0.73, 0.37, 0, col);
@@ -395,8 +413,6 @@ function flower(c, f) {
   oval(c, 0, 0, 1.4, 1.4);
   c.restore();
 }
-const visible = (p, margin = 95) =>
-  Math.abs(p.x - camera.x) < viewW / 2 + margin && Math.abs(p.y - camera.y) < viewH / 2 + margin;
 // When a mark finishes animating, draw it into small, reusable sections of
 // the paper. At the trail limit, only the sections touched by a departing
 // mark need repainting. Keep a one-pixel gutter for smooth camera motion.
@@ -432,14 +448,14 @@ function markLayer(settleAt, render) {
       cursor = 0;
       collection = list;
     }
-    while (cursor < list.length && time - list[cursor].start >= settleAt) change(list[cursor++], false);
+    while (cursor < list.length && game.time - list[cursor].start >= settleAt) change(list[cursor++], false);
     for (const tile of tiles.values()) {
       const { x, y } = tile;
       if (
-        x + side < camera.x - viewW / 2 ||
-        x > camera.x + viewW / 2 ||
-        y + side < camera.y - viewH / 2 ||
-        y > camera.y + viewH / 2
+        x + side < camera.x - view.viewW / 2 ||
+        x > camera.x + view.viewW / 2 ||
+        y + side < camera.y - view.viewH / 2 ||
+        y > camera.y + view.viewH / 2
       )
         continue;
       if (tile.dirty) {
@@ -460,50 +476,51 @@ const tracks = markLayer(TRAILS.printSeconds, drawPrint),
 function paintScene() {
   let c = ctx;
   c.setTransform(1, 0, 0, 1, 0, 0);
-  c.drawImage(sheet, 0, 0);
+  c.drawImage(view.sheet, 0, 0);
   c.setTransform(
-    dpr * zoom,
+    view.dpr * view.zoom,
     0,
     0,
-    dpr * zoom,
-    dpr * (width * 0.5 - camera.x * zoom),
-    dpr * (height * 0.5 - camera.y * zoom),
+    view.dpr * view.zoom,
+    view.dpr * (view.width * 0.5 - camera.x * view.zoom),
+    view.dpr * (view.height * 0.5 - camera.y * view.zoom),
   );
-  c.drawImage(ground, -GROUND.width / 2, -GROUND.height / 2, GROUND.width, GROUND.height);
-  drawDoodlePaint(c, time);
+  c.drawImage(view.ground, -GROUND.width / 2, -GROUND.height / 2, GROUND.width, GROUND.height);
+  drawDoodlePaint(c, game.time);
   drawHooves(c);
-  tracks.draw(c, prints);
-  for (const p of puddles) if (visible(p, 130)) drawPuddle(c, p, reduced ? 0 : time);
-  petals.draw(c, flowers);
-  rings = rings.filter((p) => time - p.start < PUDDLE.rippleSeconds);
-  for (const p of rings) {
-    const a = (time - p.start) / PUDDLE.rippleSeconds,
+  tracks.draw(c, game.prints);
+  for (const p of puddles) if (visible(p, 130)) drawPuddle(c, p, reduced ? 0 : game.time);
+  petals.draw(c, game.flowers);
+  game.rings = game.rings.filter((p) => game.time - p.start < PUDDLE.rippleSeconds);
+  for (const p of game.rings) {
+    const a = (game.time - p.start) / PUDDLE.rippleSeconds,
       r = p.splash ? 9 + a * 63 : 30 + a * 76,
       b = new Path2D();
     b.ellipse(p.x, p.y, r, r * 0.4, 0, 0, tau);
     stroke(c, b, 2.8, 1 - a, '#ffffff');
-    if (p.splash) drawSplash(c, p, time - p.start);
+    if (p.splash) drawSplash(c, p, game.time - p.start);
   }
-  if (aim) {
+  if (game.aim) {
     const cursor = new Path2D();
-    cursor.ellipse(aim.x, aim.y, 11, 5.5, 0, 0, tau);
+    cursor.ellipse(game.aim.x, game.aim.y, 11, 5.5, 0, 0, tau);
     stroke(c, cursor, 1.6, 0.68);
-    oval(c, aim.x, aim.y, 2.5, 1.7);
+    oval(c, game.aim.x, game.aim.y, 2.5, 1.7);
   }
   // Interleave the two walkers with the trunks so the okapi can take cover.
   const behind = okapi.y < player.y;
   const first = Math.min(okapi.y, player.y) + 32;
   const last = Math.max(okapi.y, player.y) + 32;
-  for (const tr of woods) if (tr.y <= first && visible(tr, 415)) drawTree(c, tr, time, player);
-  if (behind) drawOkapi(c, time);
-  else if (!player.swing) drawGirl(c, player, time);
-  for (const tr of woods) if (tr.y > first && tr.y <= last && visible(tr, 415)) drawTree(c, tr, time, player);
-  if (!behind) drawOkapi(c, time);
-  else if (!player.swing) drawGirl(c, player, time);
-  for (const tr of woods) if (tr.y > last && visible(tr, 415)) drawTree(c, tr, time, player);
-  sparks = sparks.filter((p) => time - p.start < p.life);
-  for (const p of sparks) {
-    let age = time - p.start,
+  for (const tr of woods) if (tr.y <= first && visible(tr, 415)) drawTree(c, tr, game.time, player);
+  if (behind) drawOkapi(c, game.time);
+  else if (!player.swing) drawGirl(c, player, game.time);
+  for (const tr of woods)
+    if (tr.y > first && tr.y <= last && visible(tr, 415)) drawTree(c, tr, game.time, player);
+  if (!behind) drawOkapi(c, game.time);
+  else if (!player.swing) drawGirl(c, player, game.time);
+  for (const tr of woods) if (tr.y > last && visible(tr, 415)) drawTree(c, tr, game.time, player);
+  game.sparks = game.sparks.filter((p) => game.time - p.start < p.life);
+  for (const p of game.sparks) {
+    let age = game.time - p.start,
       alpha = 1 - age / p.life;
     let x = p.x + age * p.vx,
       y = p.y + age * p.vy + 156 * age * age;
@@ -512,8 +529,12 @@ function paintScene() {
   }
   if (!reduced) {
     for (let i = 0; i < 21; i++) {
-      const x = camera.x + (((i * 1747 + time * 11 + Math.sin(time + i) * 2) % viewW) - viewW / 2);
-      const y = camera.y + (((i * 661 + time * 5 + Math.sin(time * 0.9 + i) * 10) % viewH) - viewH / 2);
+      const x =
+        camera.x +
+        (((i * 1747 + game.time * 11 + Math.sin(game.time + i) * 2) % view.viewW) - view.viewW / 2);
+      const y =
+        camera.y +
+        (((i * 661 + game.time * 5 + Math.sin(game.time * 0.9 + i) * 10) % view.viewH) - view.viewH / 2);
       const size = 1 + Math.sin(i * 660);
       oval(
         c,
@@ -522,17 +543,18 @@ function paintScene() {
         size * 1.5,
         size * 0.76,
         isComplete() ? palette[i % 3].mid : ink,
-        0.17 + 0.12 * Math.sin(i + time),
-        time * 0.7 + i,
+        0.17 + 0.12 * Math.sin(i + game.time),
+        game.time * 0.7 + i,
       );
     }
   }
 }
+let lastTimestamp;
 function frame(now) {
   const dt = Math.min((now - lastTimestamp) / 1000 || 0, 0.06);
   lastTimestamp = now;
-  if (!paused && !document.hidden) {
-    time += dt;
+  if (!game.paused && !document.hidden) {
+    game.time += dt;
     walk(dt);
     moveOkapi(dt);
     paintScene();
@@ -540,10 +562,17 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 applyLevels();
+window.addEventListener('resize', () => {
+  resize();
+  paintScene();
+});
+resize();
+paintScene();
+requestAnimationFrame(frame);
 function forgetMovement() {
   keys.clear();
-  held = null;
-  aim = null;
+  game.held = null;
+  game.aim = null;
 }
 function confirmRestart(ask) {
   el('actions').hidden = ask;
@@ -551,11 +580,11 @@ function confirmRestart(ask) {
   el(ask ? 'keep' : 'resume').focus();
 }
 function pause() {
-  if (paused) return;
+  if (game.paused) return;
   forgetMovement();
-  paused = true;
+  game.paused = true;
   fadeAudio();
-  el('progress').textContent = bloomCount + ' of ' + woods.length + ' trees in bloom';
+  el('progress').textContent = game.bloomCount + ' of ' + woods.length + ' trees in bloom';
   el('note').textContent = isComplete()
     ? 'Every tree is in bloom. Jump in a puddle to splash and change colour!'
     : 'Step into a puddle, then walk near a tree to bring its leaves back.';
@@ -568,7 +597,7 @@ function pause() {
 }
 function resume() {
   el('menu').close();
-  paused = false;
+  game.paused = false;
   enableAudio();
   canvas.focus({ preventScroll: true });
 }
@@ -579,16 +608,16 @@ function restart() {
     o.previous = -1;
   });
   resetDoodles();
-  time = 0;
-  firstStep = false;
-  bloomCount = 0;
+  game.time = 0;
+  game.firstStep = false;
+  game.bloomCount = 0;
   updateMusic();
-  hintAt = 0;
+  game.hintAt = 0;
   resize(true);
-  prints = [];
-  flowers = [];
-  rings = [];
-  sparks = [];
+  game.prints = [];
+  game.flowers = [];
+  game.rings = [];
+  game.sparks = [];
   el('guidance').classList.remove('hide');
   el('page').classList.remove('walking');
   el('message').classList.remove('show');
@@ -625,7 +654,7 @@ window.addEventListener('keydown', (e) => {
     toggleSound();
     return;
   }
-  if (paused) {
+  if (game.paused) {
     if (k === 'p' && !e.repeat && el('confirm').hidden) resume();
     return;
   }
@@ -642,24 +671,24 @@ window.addEventListener('keydown', (e) => {
 });
 window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
 function aimAt(e, snap = true) {
-  aim = {
-    x: clamp((e.clientX - width / 2) / zoom + camera.x, -limits.x, limits.x),
-    y: clamp((e.clientY - height / 2) / zoom + camera.y, -limits.y, limits.y),
+  game.aim = {
+    x: clamp((e.clientX - view.width / 2) / view.zoom + camera.x, -limits.x, limits.x),
+    y: clamp((e.clientY - view.height / 2) / view.zoom + camera.y, -limits.y, limits.y),
   };
   if (snap) {
-    const x = (aim.x - okapi.x) * okapi.dir,
-      y = aim.y - okapi.y;
+    const x = (game.aim.x - okapi.x) * okapi.dir,
+      y = game.aim.y - okapi.y;
     if ((Math.abs(x) < 47 && y > -78 && y < 0) || (x > 16 && x < 74 && y > -137 && y <= -72)) {
       greetOkapi();
-      aim = null;
+      game.aim = null;
       return;
     }
     for (const d of dandelions) {
-      const dx = aim.x - d.x - 6 * d.size * d.dir;
-      const dy = aim.y - d.y + 63 * d.size;
-      if (Math.hypot(dx, dy) < Math.max(23 * d.size, 18 / zoom)) {
-        releaseSeeds(d, time);
-        aim = null;
+      const dx = game.aim.x - d.x - 6 * d.size * d.dir;
+      const dy = game.aim.y - d.y + 63 * d.size;
+      if (Math.hypot(dx, dy) < Math.max(23 * d.size, 18 / view.zoom)) {
+        releaseSeeds(d, game.time);
+        game.aim = null;
         return;
       }
     }
@@ -667,44 +696,46 @@ function aimAt(e, snap = true) {
     for (const tree of woods) {
       if (tree.type !== 0) continue;
       const ground = swingGround(tree);
-      const y = (aim.y - tree.y) / tree.size;
-      const x = ((aim.x - ground.x) * tree.dir) / tree.size;
-      const centre = swingOffset(time) * clamp((y + 171) / 114);
+      const y = (game.aim.y - tree.y) / tree.size;
+      const x = ((game.aim.x - ground.x) * tree.dir) / tree.size;
+      const centre = swingOffset(game.time) * clamp((y + 171) / 114);
       if (y >= -173 && y <= -29 && Math.abs(x - centre) <= 36) {
-        aim = { ...ground, swing: tree };
-        held.swing = true;
+        game.aim = { ...ground, swing: tree };
+        game.held.swing = true;
         return;
       }
     }
     // Tapping the trunk is a request to visit the base. Leave the broad,
     // open gaps among the boughs available as ordinary walk targets.
     const tree = woods.find(
-      (o) => Math.abs(aim.x - o.x) < 42 * o.size && aim.y > o.y - 200 * o.size && aim.y <= o.y + 10,
+      (o) =>
+        Math.abs(game.aim.x - o.x) < 42 * o.size && game.aim.y > o.y - 200 * o.size && game.aim.y <= o.y + 10,
     );
-    if (tree) aim = { x: tree.x, y: tree.y + 32 };
+    if (tree) game.aim = { x: tree.x, y: tree.y + 32 };
   }
 }
 canvas.addEventListener('pointerdown', (e) => {
-  if (paused || e.button !== 0 || !e.isPrimary) return;
+  if (game.paused || e.button !== 0 || !e.isPrimary) return;
   canvas.focus();
   enableAudio();
-  held = { id: e.pointerId, start: time, clientX: e.clientX, clientY: e.clientY };
+  game.held = { id: e.pointerId, start: game.time, clientX: e.clientX, clientY: e.clientY };
   canvas.setPointerCapture(e.pointerId);
   aimAt(e);
 });
 canvas.addEventListener('pointermove', (e) => {
-  if (held?.id === e.pointerId) {
-    if (held.swing && Math.hypot(e.clientX - held.clientX, e.clientY - held.clientY) < 9) return;
-    held.swing = false;
-    held.clientX = e.clientX;
-    held.clientY = e.clientY;
+  if (game.held?.id === e.pointerId) {
+    if (game.held.swing && Math.hypot(e.clientX - game.held.clientX, e.clientY - game.held.clientY) < 9)
+      return;
+    game.held.swing = false;
+    game.held.clientX = e.clientX;
+    game.held.clientY = e.clientY;
     aimAt(e, false);
   }
 });
 canvas.addEventListener('pointerup', (e) => {
-  if (held?.id === e.pointerId) {
-    if (!held.swing && time - held.start > HOLD_SECONDS) aim = null;
-    held = null;
+  if (game.held?.id === e.pointerId) {
+    if (!game.held.swing && game.time - game.held.start > HOLD_SECONDS) game.aim = null;
+    game.held = null;
   }
 });
 canvas.addEventListener('pointercancel', forgetMovement);
@@ -714,10 +745,5 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) fadeAudio();
   else if (unlocked) enableAudio();
 });
-window.addEventListener('resize', () => {
-  resize();
-  paintScene();
-});
-resize();
-paintScene();
-requestAnimationFrame(frame);
+
+export { enterPuddle, bloom, walk, paintScene, restart, prepareGround, pause };

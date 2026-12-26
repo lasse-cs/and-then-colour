@@ -1,4 +1,3 @@
-'use strict';
 const limits = { x: 1030, y: 640 };
 const GROUND = { width: 2880, height: 2040, scale: 1.28, seed: 8248 };
 const treePlacements = [
@@ -148,3 +147,14 @@ const portraitDoodles = [
   [-24, 442, 0.91, 'fern', 1],
   [227, 560, 0.8, 'tuft', -1],
 ];
+
+export {
+  decorative,
+  treePlacements,
+  poolPlacements,
+  positionFor,
+  GROUND,
+  portraitDoodles,
+  framingFor,
+  limits,
+};

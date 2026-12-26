@@ -1,4 +1,10 @@
-'use strict';
+import { player, game } from './state.js';
+import { woods, isComplete } from './world/objects.js';
+import { limits } from './world/garden.js';
+import { near, clamp, tau, lerp } from './math.js';
+import { palette, fill, ink, stroke, paper, nib, oval, haze } from './pen.js';
+import { visible, reduced } from './viewport.js';
+
 const OKAPI = {
   trustPerSecond: 0.65,
   greetingSeconds: 3,
@@ -74,13 +80,13 @@ function hideOkapi() {
 }
 
 function greetOkapi() {
-  if (okapi.friendly) okapi.greeting = time;
+  if (okapi.friendly) okapi.greeting = game.time;
   else hideOkapi();
 }
 
 function okapiTarget(o, distance) {
   if (o.friendly) {
-    const greeting = time - o.greeting < OKAPI.greetingSeconds;
+    const greeting = game.time - o.greeting < OKAPI.greetingSeconds;
     // Keep a side instead of changing the target whenever the girl overtakes us.
     if (Math.abs(player.x) > limits.x - 128) o.side = -Math.sign(player.x);
     const x = player.x + o.side * (greeting ? 97 : 122);
@@ -91,7 +97,7 @@ function okapiTarget(o, distance) {
     return o.moving ? { x, y } : null;
   }
 
-  if (!firstStep && !o.refuge) return null;
+  if (!game.firstStep && !o.refuge) return null;
   if (!o.refuge && distance < OKAPI.flightRadius - OKAPI.trustReduction * o.trust) hideOkapi();
   if (o.refuge) {
     if (o.destination && Math.hypot(o.destination.x - o.x, o.destination.y - o.y) < 70) o.destination = null;
@@ -99,29 +105,29 @@ function okapiTarget(o, distance) {
     o.lastTree = o.refuge.tree;
     o.refuge = null;
     o.destination = null;
-    o.waitUntil = time + 3 + Math.random() * 4;
+    o.waitUntil = game.time + 3 + Math.random() * 4;
   }
   // Take a few exploratory steps, then pause to look around. These targets
   // stay fixed even if the girl moves away. Only a friend tracks her position.
   if (o.destination && Math.hypot(o.destination.x - o.x, o.destination.y - o.y) < 5) {
     o.destination = null;
-    o.waitUntil = time + 4 + Math.random() * 5;
+    o.waitUntil = game.time + 4 + Math.random() * 5;
   }
-  if (!o.destination && time >= o.waitUntil) {
+  if (!o.destination && game.time >= o.waitUntil) {
     const curious = o.trust >= 0.3 && distance > 440 - 200 * o.trust;
     const angle = curious ? Math.atan2(player.y - o.y, player.x - o.x) : Math.random() * tau;
     const length = curious ? 190 : 65 + 70 * Math.random();
     const x = clamp(o.x + Math.cos(angle) * length, -limits.x + 40, limits.x - 40);
     const y = clamp(o.y + Math.sin(angle) * length, -limits.y + 30, limits.y - 30);
     if (Math.hypot(player.x - x, player.y - y) > 235 - 100 * o.trust) o.destination = { x, y };
-    else o.waitUntil = time + 3;
+    else o.waitUntil = game.time + 3;
   }
   return o.destination;
 }
 
 function moveOkapi(dt) {
   const o = okapi;
-  o.trust = Math.min(bloomCount / woods.length, o.trust + dt * OKAPI.trustPerSecond);
+  o.trust = Math.min(game.bloomCount / woods.length, o.trust + dt * OKAPI.trustPerSecond);
   if (isComplete() && o.trust === 1 && !o.friendly) {
     o.friendly = true;
     o.refuge = o.destination = null;
@@ -140,7 +146,7 @@ function moveOkapi(dt) {
   const oldSpeed = Math.hypot(o.vx, o.vy);
   let heading = o.heading;
   if (remaining > 2) heading = Math.atan2(dy, dx);
-  else if (!target && oldSpeed < 2 && time > o.lookAt && Math.abs(player.x - o.x) > 30)
+  else if (!target && oldSpeed < 2 && game.time > o.lookAt && Math.abs(player.x - o.x) > 30)
     heading = player.x < o.x ? Math.PI : 0;
   const delta = heading - o.heading;
   const angle = Math.atan2(Math.sin(delta), Math.cos(delta));
@@ -152,7 +158,7 @@ function moveOkapi(dt) {
   const speed =
     Math.abs(angle) > 0.42 ? 0 : Math.min(pace, Math.sqrt(1.6 * acceleration * remaining), remaining * 6);
   const paceNow = oldSpeed + clamp(speed - oldSpeed, -acceleration * dt, acceleration * dt);
-  if (paceNow > 10) o.lookAt = time + 0.32;
+  if (paceNow > 10) o.lookAt = game.time + 0.32;
   o.turn = Math.cos(o.heading);
   o.dir = o.turn < 0 ? -1 : 1;
   o.vx = paceNow * o.turn;
@@ -163,7 +169,7 @@ function moveOkapi(dt) {
   o.alert += ((o.refuge ? 1 : 0) - o.alert) * Math.min(1, dt * 7);
   const greeting =
     o.friendly &&
-    time - o.greeting < OKAPI.greetingSeconds &&
+    game.time - o.greeting < OKAPI.greetingSeconds &&
     near(o, player, 103) &&
     (player.x - o.x) * o.turn > 80;
   o.nuzzle += ((greeting ? 1 : 0) - o.nuzzle) * (1 - Math.exp(-10 * dt));
@@ -177,12 +183,12 @@ function moveOkapi(dt) {
       x: o.x + (side * 8 * o.vy - 26 * o.vx) / paceNow,
       y: o.y + (-side * 6 * o.vx - 26 * o.vy) / paceNow,
       angle: Math.atan2(o.vx, -o.vy),
-      born: time,
+      born: game.time,
       trust: o.trust,
       colour: palette[o.nextColour++ % palette.length].mid,
     });
   }
-  while (o.prints.length && time - o.prints[0].born > OKAPI.printSeconds) o.prints.shift();
+  while (o.prints.length && game.time - o.prints[0].born > OKAPI.printSeconds) o.prints.shift();
 }
 
 function drawHooves(c) {
@@ -191,7 +197,7 @@ function drawHooves(c) {
     c.save();
     c.translate(mark.x, mark.y);
     c.rotate(mark.angle);
-    c.globalAlpha = 0.78 * clamp((OKAPI.printSeconds - time + mark.born) / 2.5);
+    c.globalAlpha = 0.78 * clamp((OKAPI.printSeconds - game.time + mark.born) / 2.5);
     const tracks = 'M-1 4Q-8 5 -3 -6Q0 -5 -1 4 M1 4Q8 5 3 -6Q0 -5 1 4';
     if (mark.trust < 1) fill(c, tracks, ink, 1 - mark.trust);
     if (mark.trust) fill(c, tracks, mark.colour, mark.trust);
@@ -419,3 +425,5 @@ function drawOkapi(c, t) {
   okapiHead(c, o, side, depth, sway, t, neck);
   c.restore();
 }
+
+export { moveOkapi, okapi, resetOkapi, drawHooves, drawOkapi, greetOkapi };
