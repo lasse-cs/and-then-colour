@@ -1,13 +1,14 @@
 import { player, camera, game, keys } from '../state.js';
 import { openingSwing, woods } from '../world/objects.js';
-import { resetOkapi } from '../okapi.js';
-import { swingGround } from '../wood.js';
+import { resetOkapi } from './okapi.js';
+import { swingGround } from '../rendering/trees.js';
 import { HOLD_SECONDS, aimAt } from '../input.js';
 import { stepLength, jumpDuration } from './motion.js';
 import { clamp, near } from '../math.js';
 import { limits } from '../world/garden.js';
 import { hideInstructions, announce } from '../ui.js';
-import { dandelions, releaseSeeds, stepNearDoodles } from '../doodles.js';
+import { dandelions, stepNearDoodles } from '../world/scenery.js';
+import { releaseSeeds } from '../art/doodles.js';
 import { enterPuddle, step, bloom } from './paint.js';
 import { reduced, el } from '../viewport.js';
 import { dipSound } from '../sound.js';

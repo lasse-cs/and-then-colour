@@ -1,98 +1,7 @@
-import { tau, random } from './math.js';
+import { tau, random } from '../math.js';
+import { palette } from '../art/palette.js';
+import { surface, fill, haze, oval, stroke } from './pen.js';
 
-const ink = '#202f4f',
-  paper = '#fbfaf5';
-const palette = [
-  { name: 'Rose', mid: '#fa415f', dark: '#c92553', light: '#ff928b', wash: '#ff6279' },
-  { name: 'Blue', mid: '#259fe8', dark: '#166ac4', light: '#72e5ff', wash: '#5bc4f9' },
-  { name: 'Gold', mid: '#ffbf19', dark: '#e58808', light: '#ffed67', wash: '#ffd640' },
-];
-function surface(width, height, scale = 1) {
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.ceil(width * scale);
-  canvas.height = Math.ceil(height * scale);
-  const c = canvas.getContext('2d');
-  c.lineJoin = 'round';
-  c.lineCap = 'round';
-  c.scale(scale, scale);
-  return c;
-}
-// Reuse the fixed outlines for particles, footsteps and leaves. Moving
-// details such as the scarf are intentionally excluded from this cache.
-const stencils = new Map();
-function outlineOf(d) {
-  if (typeof d !== 'string') return d;
-  if (stencils.has(d)) return stencils.get(d);
-  const path = new Path2D(d);
-  if (!d.includes('.') && stencils.size < 450) stencils.set(d, path);
-  return path;
-}
-function stroke(c, d, w = 1.5, alpha = 1, color = ink) {
-  let a = c.globalAlpha;
-  c.globalAlpha = a * alpha;
-  c.strokeStyle = color;
-  c.lineWidth = w;
-  c.stroke(outlineOf(d));
-  c.globalAlpha = a;
-}
-function fill(c, d, color = ink, alpha = 1) {
-  let a = c.globalAlpha;
-  c.globalAlpha = a * alpha;
-  c.fillStyle = color;
-  c.fill(outlineOf(d));
-  c.globalAlpha = a;
-}
-function oval(c, x, y, w, h, color = ink, alpha = 1, angle = 0) {
-  c.beginPath();
-  c.ellipse(x, y, w, h, angle, 0, tau);
-  let a = c.globalAlpha;
-  c.globalAlpha = a * alpha;
-  c.fillStyle = color;
-  c.fill();
-  c.globalAlpha = a;
-}
-function haze(c, x, y, rx, ry, opacity = 0.1, color = ink) {
-  c.save();
-  c.translate(x, y);
-  c.scale(rx, ry);
-  const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
-  g.addColorStop(0, color);
-  g.addColorStop(0.55, color + '80');
-  g.addColorStop(1, color + '00');
-  c.globalAlpha *= opacity;
-  c.fillStyle = g;
-  c.fillRect(-1, -1, 2, 2);
-  c.restore();
-}
-// A dry ballpoint edge, with uneven pressure and the occasional retraced line.
-function nib(c, d, w = 1.8, strength = 0.94, color = ink) {
-  stroke(c, d, w, strength, color);
-  c.save();
-  c.transform(1.002, 0.003, -0.002, 0.998, -0.6, 0.6);
-  stroke(c, d, w * 0.44, strength * 0.47, color);
-  c.restore();
-}
-function makePaper(width, height) {
-  let c = surface(width, height),
-    g = c.createImageData(width, height),
-    r = random(83455);
-  for (let i = 0; i < g.data.length; i += 4) {
-    let v = (r() + r() + r() - 1.5) * 8.6 - (r() < 0.002 ? r() * 40 : 0);
-    g.data[i] = 250 + v;
-    g.data[i + 1] = 249 + v;
-    g.data[i + 2] = 243 + v;
-    g.data[i + 3] = 255;
-  }
-  c.putImageData(g, 0, 0);
-  for (let i = 0; i < (width * height) / 350; i++) {
-    let x = r() * width,
-      y = r() * height;
-    oval(c, x, y, 0.5 + r() * 2, 0.25 + r() * 0.5, r() < 0.56 ? '#756347' : '#ffffff', r() * 0.12, r() * tau);
-  }
-  for (let i = 0; i < (width * height) / 22000; i++)
-    haze(c, width * r(), height * r(), 180, 170, 0.046, r() > 0.46 ? '#ffffff' : '#c1b496');
-  return c.canvas;
-}
 // A pigment pool is built up from translucent, displaced layers. Reuse the
 // same silhouette and granulation across frames so the paint stays still.
 function splodge(r, wx, hy, variance, points = 15) {
@@ -207,19 +116,4 @@ function drawPuddle(c, p, time) {
   c.restore();
 }
 
-export {
-  nib,
-  stroke,
-  fill,
-  palette,
-  oval,
-  paper,
-  ink,
-  outlineOf,
-  haze,
-  surface,
-  drawPuddle,
-  sparkle,
-  makePaper,
-  paintPool,
-};
+export { drawPuddle, sparkle, paintPool };

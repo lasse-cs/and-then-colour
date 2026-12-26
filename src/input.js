@@ -2,10 +2,11 @@ import { game, camera, keys, forgetMovement } from './state.js';
 import { clamp } from './math.js';
 import { view, el, canvas } from './viewport.js';
 import { limits } from './world/garden.js';
-import { okapi, greetOkapi } from './okapi.js';
-import { dandelions, releaseSeeds } from './doodles.js';
+import { okapi, greetOkapi } from './gameplay/okapi.js';
+import { dandelions } from './world/scenery.js';
+import { releaseSeeds } from './art/doodles.js';
 import { woods } from './world/objects.js';
-import { swingGround, swingOffset } from './wood.js';
+import { swingGround, swingOffset } from './rendering/trees.js';
 import { toggleSound, enableAudio, fadeAudio, unlocked } from './sound.js';
 import { resume, pause } from './ui.js';
 

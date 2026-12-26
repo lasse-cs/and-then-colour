@@ -1,6 +1,6 @@
 # and then, *colour.*
 
-![An okapi nuzzles the girl on a swing amid colourful footprints, flowers and paint puddles.](assets/garden.webp)
+![An okapi nuzzles the girl on a swing amid colourful footprints, flowers and paint puddles.](assets/images/garden.webp)
 
 **[Play in your browser](https://lasse-cs.github.io/and-then-colour/)**
 
@@ -12,4 +12,4 @@
 
 ## Credits
 
-The piano tracks and sound effects were generated with Sound. Caveat SemiBold is distributed under the [SIL Open Font License](assets/Caveat-LICENSE.txt).
+The piano tracks and sound effects were generated with Sound. Caveat SemiBold is distributed under the [SIL Open Font License](assets/fonts/Caveat-LICENSE.txt).

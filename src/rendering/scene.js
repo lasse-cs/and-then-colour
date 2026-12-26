@@ -1,15 +1,18 @@
 import { reduced, ctx, view, visible } from '../viewport.js';
-import { palette, oval, paper, drawPuddle, stroke, sparkle, ink } from '../pen.js';
+import { palette, paper, ink } from '../art/palette.js';
 import { clamp, tau } from '../math.js';
+import { oval, stroke } from './pen.js';
 import { camera, game, player } from '../state.js';
 import { GROUND } from '../world/garden.js';
-import { drawDoodlePaint } from '../doodles.js';
-import { drawHooves, okapi, drawOkapi } from '../okapi.js';
+import { drawDoodlePaint } from '../world/scenery.js';
+import { drawHooves, drawOkapi } from '../art/okapi.js';
 import { tracks, petals } from './trails.js';
 import { puddles, woods, isComplete } from '../world/objects.js';
+import { drawPuddle, sparkle } from './puddles.js';
 import { PUDDLE } from '../gameplay/paint.js';
-import { drawTree } from '../wood.js';
-import { drawGirl } from '../girl.js';
+import { okapi } from '../gameplay/okapi.js';
+import { drawTree } from './trees.js';
+import { drawGirl } from '../art/girl.js';
 
 // The spray spreads out from the boots, then falls back through the ripple.
 function drawSplash(c, ring, age) {

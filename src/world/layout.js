@@ -8,12 +8,13 @@ import {
   portraitDoodles,
   framingFor,
 } from './garden.js';
-import { doodleCells, dandelions, paintedDoodles, placeDoodle } from '../doodles.js';
-import { surface, haze, stroke, oval, makePaper } from '../pen.js';
+import { doodleCells, dandelions, paintedDoodles, placeDoodle } from './scenery.js';
+import { surface, haze, stroke, oval } from '../rendering/pen.js';
 import { random, near } from '../math.js';
 import { view, canvas, ctx } from '../viewport.js';
 import { game } from '../state.js';
 import { resetCharacters } from '../gameplay/player.js';
+import { makePaper } from '../rendering/paper.js';
 
 let portrait, layout;
 function frameOpening(framing) {

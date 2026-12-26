@@ -1,7 +1,8 @@
-import { palette, haze, fill, oval, stroke, paper, surface } from '../pen.js';
+import { palette, paper } from '../art/palette.js';
 import { game, camera } from '../state.js';
 import { clamp, tau } from '../math.js';
-import { leaf } from '../wood.js';
+import { haze, fill, oval, stroke, surface } from './pen.js';
+import { leaf } from './trees.js';
 import { view, visible } from '../viewport.js';
 
 // Trail caps bound memory. Cache only after the last animated frame.

@@ -1,8 +1,8 @@
-import { tau, clamp, lerp } from './math.js';
-import { stepLength, FOOT_SPACING, jumpDuration } from './gameplay/motion.js';
-import { stroke, ink, fill, paper, nib, oval, palette, outlineOf, haze } from './pen.js';
-import { isComplete } from './world/objects.js';
-import { reduced } from './viewport.js';
+import { tau, clamp, lerp } from '../math.js';
+import { stepLength, FOOT_SPACING, jumpDuration } from '../gameplay/motion.js';
+import { stroke, fill, nib, oval, outlineOf, haze } from '../rendering/pen.js';
+import { ink, paper, palette } from './palette.js';
+import { reduced } from '../viewport.js';
 
 function footPose(g, side) {
   const phase = (g.phase + (side === 1 ? 0 : 1)) % 2;
@@ -81,7 +81,7 @@ function scarf(c, t, walk, colour) {
   stroke(c, 'M-37 ' + (k - 2) + 'L-34 ' + (k + 9) + 'M-32 ' + (k - 1) + 'L-29 ' + (k + 9), 1.65, 0.88, paper);
   c.restore();
 }
-function head(c, t, back, blink, look) {
+function head(c, t, back, blink, look, smiling) {
   const hair = '#1e2b47';
   // Swept bob and stray hairs.
   const bob =
@@ -110,7 +110,7 @@ function head(c, t, back, blink, look) {
       if (blink) stroke(c, 'M' + (x - 3) + ' 12q3 2 6 -.5', 1.75);
       else oval(c, x + look, 11.6, 2.55, 3.85);
     }
-    stroke(c, isComplete() ? 'M-5 19Q-2 23 2 19' : 'M-4 21Q-1.4 18.6 1.6 20.6', 1.4);
+    stroke(c, smiling ? 'M-5 19Q-2 23 2 19' : 'M-4 21Q-1.4 18.6 1.6 20.6', 1.4);
     stroke(c, 'M-20 14L-22 17M-17 15L-18 17M14 15L13 17M17 14L16 17', 0.94, 0.56);
     c.restore();
     const bangs =
@@ -263,8 +263,8 @@ function drawUpperBody(c, g, t, profile, weight, colour) {
   const lag = reduced ? 0 : 0.57 * g.gait * Math.sin(tau * g.phase);
   c.translate(1 + profile * 4, -84 + lag + Math.sin(t * 1.9) * 0.78);
   c.rotate(-0.073 + profile * 0.16 + Math.sin(t * 1.5) * 0.019 + weight * 0.011);
-  head(c, t, g.back, t % 4.83 > 4.66 || (t % 9.1 > 1.67 && t % 9.1 < 1.78), profile);
+  head(c, t, g.back, t % 4.83 > 4.66 || (t % 9.1 > 1.67 && t % 9.1 < 1.78), profile, g.coatColors.length > 0);
   c.restore();
 }
 
-export { drawSeatedGirl, drawGirl };
+export { drawGirl, drawSeatedGirl };

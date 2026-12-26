@@ -4,7 +4,7 @@ import { game, player } from '../state.js';
 import { bloomSound, updateMusic, dipSound, footstep } from '../sound.js';
 import { isComplete, woods, puddles } from '../world/objects.js';
 import { announce } from '../ui.js';
-import { stepNearDoodles } from '../doodles.js';
+import { stepNearDoodles } from '../world/scenery.js';
 import { FOOT_SPACING } from './motion.js';
 import { TRAILS, tracks, petals } from '../rendering/trails.js';
 

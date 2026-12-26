@@ -1,6 +1,7 @@
-import { palette, paintPool } from '../pen.js';
+import { palette } from '../art/palette.js';
+import { paintPool } from '../rendering/puddles.js';
 import { treePlacements, poolPlacements } from './garden.js';
-import { leavesFor } from '../wood.js';
+import { leavesFor } from '../rendering/trees.js';
 import { game } from '../state.js';
 
 const paintImages = palette.map((_, i) => paintPool(i));

@@ -1,13 +1,13 @@
 import { game, forgetMovement, createGameState, camera } from './state.js';
 import { walk } from './gameplay/player.js';
-import { moveOkapi } from './okapi.js';
+import { moveOkapi } from './gameplay/okapi.js';
 import { expireEffects } from './gameplay/effects.js';
 import { paintScene } from './rendering/scene.js';
 import { applyLevels, updateMusic, toggleSound } from './sound.js';
 import { bindInput } from './input.js';
 import { resize } from './world/layout.js';
 import { woods } from './world/objects.js';
-import { resetDoodles } from './doodles.js';
+import { resetDoodles } from './world/scenery.js';
 import { el } from './viewport.js';
 import { resume, pause, confirmRestart } from './ui.js';
 
