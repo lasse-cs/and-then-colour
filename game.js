@@ -1,4 +1,13 @@
 'use strict';
+// Trail caps bound memory. Cache only after the last animated frame.
+const TRAILS = { prints: 1700, flowers: 650, tileSize: 256, printSeconds: 5, flowerSeconds: 3 };
+const GROUND = { width: 2880, height: 2040, scale: 1.28, seed: 8248 };
+const PUDDLE = { enterRadius: 76, exitRadius: 84, rippleSeconds: 0.77 };
+const HOLD_SECONDS = 0.22;
+const CAMERA = { margin: 0.105, response: 5.5, verticalOffset: 62 };
+const WALK = { accelerate: 8, brake: 6, faceThreshold: 0.14, backThreshold: -0.58 };
+const FLOWERS = { seedThreshold: 0.42, puddleClearance: 98, spacing: 41 };
+
 const el = (id) => document.getElementById(id);
 const canvas = el('world'),
   ctx = canvas.getContext('2d', { alpha: false });
@@ -114,9 +123,9 @@ function prepareGround() {
   doodleCells.clear();
   dandelions.length = 0;
   paintedDoodles.clear();
-  let c = surface(2880, 2040, 1.28),
-    r = random(8248);
-  c.translate(1440, 1020);
+  let c = surface(GROUND.width, GROUND.height, GROUND.scale),
+    r = random(GROUND.seed);
+  c.translate(GROUND.width / 2, GROUND.height / 2);
   for (const tr of woods) {
     haze(c, tr.x, tr.y - 1, 126 * tr.size, 13 * tr.size, 0.14);
     haze(c, tr.x + 4, tr.y + 4, 77 * tr.size, 6 * tr.size, 0.09);
@@ -249,8 +258,8 @@ function getPaint(p) {
 const jumpDuration = 0.4;
 function enterPuddle(g) {
   // Leave a small margin so steering along the rim can't trigger repeated hops.
-  if (g.puddle && near(g, g.puddle, 84 * g.puddle.size)) return;
-  g.puddle = puddles.find((p) => near(g, p, 76 * p.size));
+  if (g.puddle && near(g, g.puddle, PUDDLE.exitRadius * g.puddle.size)) return;
+  g.puddle = puddles.find((p) => near(g, p, PUDDLE.enterRadius * p.size));
   if (!g.puddle) return;
   if (!isComplete()) {
     if (g.color !== g.puddle.id) getPaint(g.puddle);
@@ -286,16 +295,20 @@ function step(g, dx, dy, side, offset) {
   footstep(g.color !== -1, side);
   stepNearDoodles(g, time);
   if (g.color < 0) return;
-  const x = g.x - dx * offset + dy * side * 6.7,
+  const x = g.x - dx * offset + dy * side * FOOT_SPACING,
     y = g.y - dy * offset - dx * side * 5;
   const seed = Math.random(),
     id = g.color;
   prints.push({ x, y, angle: Math.atan2(dx, -dy), start: time, id, side, seed });
-  if (prints.length > 1700) tracks.discard(prints);
+  if (prints.length > TRAILS.prints) tracks.discard(prints);
   const spot = { x: x + dy * side * (16 + seed * 21), y: y - dx * side * (16 + seed * 14) };
-  if (seed > 0.42 && !puddles.some((p) => near(p, spot, 98)) && !flowers.some((p) => near(p, spot, 41))) {
+  if (
+    seed > FLOWERS.seedThreshold &&
+    !puddles.some((p) => near(p, spot, FLOWERS.puddleClearance)) &&
+    !flowers.some((p) => near(p, spot, FLOWERS.spacing))
+  ) {
     flowers.push({ ...spot, id, start: time, side, seed });
-    if (flowers.length > 650) petals.discard(flowers);
+    if (flowers.length > TRAILS.flowers) petals.discard(flowers);
   }
   if (seed > 0.79) scatter(x, y, id, 3, 0.34);
 }
@@ -309,7 +322,7 @@ function walk(dt) {
     aim = null;
     held = null;
   }
-  if (held && !held.swing && time - held.start > 0.22) aimAt(held, false);
+  if (held && !held.swing && time - held.start > HOLD_SECONDS) aimAt(held, false);
   if (aim) {
     dx = aim.x - g.x;
     dy = aim.y - g.y;
@@ -343,11 +356,11 @@ function walk(dt) {
         d.touching = touching;
       }
       const length = stepLength(dx, dy);
-      if (Math.abs(dx) > 0.14) g.dir = dx > 0 ? 1 : -1;
-      g.back = dy < -0.58;
+      if (Math.abs(dx) > WALK.faceThreshold) g.dir = dx > 0 ? 1 : -1;
+      g.back = dy < WALK.backThreshold;
       g.dx = dx;
       g.dy = dy;
-      g.gait = clamp(g.gait + dt * 8);
+      g.gait = clamp(g.gait + dt * WALK.accelerate);
       enterPuddle(g);
       const before = g.phase;
       g.phase = (g.phase + travel / length) % 2;
@@ -368,7 +381,7 @@ function walk(dt) {
     stepNearDoodles(g, time);
   }
   if (!walking) {
-    g.gait = clamp(g.gait - dt * 6);
+    g.gait = clamp(g.gait - dt * WALK.brake);
     if (!g.gait) g.phase = Math.floor(g.phase) + 0.5;
   }
   if (firstStep && g.color < 0 && !hintAt) announce('Step into a puddle of paint', 4.5);
@@ -381,12 +394,12 @@ function walk(dt) {
   // Otherwise the camera can pull a held pointer behind her on the first step.
   camera.leftMargin = Math.min(camera.leftMargin, Math.max(0, -g.x));
   const pursue = (pos, span, limit, extraMargin = 0) => {
-    const margin = Math.max(span * 0.105, extraMargin);
+    const margin = Math.max(span * CAMERA.margin, extraMargin);
     return Math.sign(pos) * clamp((Math.abs(pos) - margin) * 1.04, 0, Math.max(0, limit + 300 - span * 0.5));
   };
-  const delay = reduced ? 1 : 1 - Math.exp(-5.5 * dt);
+  const delay = reduced ? 1 : 1 - Math.exp(-CAMERA.response * dt);
   camera.x = lerp(camera.x, pursue(g.x, viewW, limits.x, camera.leftMargin), delay);
-  camera.y = lerp(camera.y, pursue(g.y - 62, viewH, limits.y), delay);
+  camera.y = lerp(camera.y, pursue(g.y - CAMERA.verticalOffset, viewH, limits.y), delay);
 }
 function drawPrint(c, p) {
   c.save();
@@ -395,7 +408,7 @@ function drawPrint(c, p) {
   c.scale(p.side, 1);
   let k = palette[p.id],
     age = time - p.start;
-  c.globalAlpha = 0.94 - 0.26 * clamp(age / 5);
+  c.globalAlpha = 0.94 - 0.26 * clamp(age / TRAILS.printSeconds);
   haze(c, 0, 0, 21 + p.seed * 9, 28, 0.22, k.wash);
   fill(c, 'M-5 1 Q-8 -10 -1 -10 Q7 -10 5 0 Q4 3 -5 1 M-4 4L4 4 Q6 11 0 10 Q-5 11 -4 4', k.mid);
   oval(c, 9, -4 + p.seed * 7, 0.85 + p.seed * 1.8, 1.3, k.mid);
@@ -411,7 +424,7 @@ function flower(c, f) {
   c.save();
   c.translate(f.x, f.y);
   c.scale(f.side * a, a);
-  c.rotate(0.06 * Math.sin(time * 2 + f.seed * 10) * clamp(3 - (time - f.start)));
+  c.rotate(0.06 * Math.sin(time * 2 + f.seed * 10) * clamp(TRAILS.flowerSeconds - (time - f.start)));
   stroke(c, 'M0 1Q-3 -10 4 ' + -h, 1.27, 0.86);
   leaf(c, 0, -4, 1.05, 0.49, 1, col);
   leaf(c, 1, -9, -0.73, 0.37, 0, col);
@@ -430,7 +443,7 @@ const visible = (p, margin = 95) =>
 // the paper. At the trail limit, only the sections touched by a departing
 // mark need repainting. Keep a one-pixel gutter for smooth camera motion.
 function markLayer(settleAt, render) {
-  const side = 256,
+  const side = TRAILS.tileSize,
     tiles = new Map();
   let collection,
     cursor = 0;
@@ -484,8 +497,8 @@ function markLayer(settleAt, render) {
   }
   return { discard, draw };
 }
-const tracks = markLayer(5, drawPrint),
-  petals = markLayer(3, flower);
+const tracks = markLayer(TRAILS.printSeconds, drawPrint),
+  petals = markLayer(TRAILS.flowerSeconds, flower);
 function paintScene() {
   let c = ctx;
   c.setTransform(1, 0, 0, 1, 0, 0);
@@ -498,15 +511,15 @@ function paintScene() {
     dpr * (width * 0.5 - camera.x * zoom),
     dpr * (height * 0.5 - camera.y * zoom),
   );
-  c.drawImage(ground, -1440, -1020, 2880, 2040);
+  c.drawImage(ground, -GROUND.width / 2, -GROUND.height / 2, GROUND.width, GROUND.height);
   drawDoodlePaint(c, time);
   drawHooves(c);
   tracks.draw(c, prints);
   for (const p of puddles) if (visible(p, 130)) drawPuddle(c, p, reduced ? 0 : time);
   petals.draw(c, flowers);
-  rings = rings.filter((p) => time - p.start < 0.77);
+  rings = rings.filter((p) => time - p.start < PUDDLE.rippleSeconds);
   for (const p of rings) {
-    const a = (time - p.start) / 0.77,
+    const a = (time - p.start) / PUDDLE.rippleSeconds,
       r = p.splash ? 9 + a * 63 : 30 + a * 76,
       b = new Path2D();
     b.ellipse(p.x, p.y, r, r * 0.4, 0, 0, tau);
@@ -732,7 +745,7 @@ canvas.addEventListener('pointermove', (e) => {
 });
 canvas.addEventListener('pointerup', (e) => {
   if (held?.id === e.pointerId) {
-    if (!held.swing && time - held.start > 0.22) aim = null;
+    if (!held.swing && time - held.start > HOLD_SECONDS) aim = null;
     held = null;
   }
 });

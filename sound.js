@@ -1,4 +1,5 @@
 'use strict';
+const CROSSFADE = { fadeOut: 0.42, fadeIn: 0.65, stopAfter: 3 };
 // Decoding the audio once allows immediate, sample-timed effects and
 // uninterrupted looping, including when the game runs offline.
 let audioCtx, master, musicLevel, effectLevel, piano, foley;
@@ -76,10 +77,10 @@ function updateMusic() {
   source.loop = true;
   source.connect(level).connect(musicLevel);
   if (piano) {
-    piano.level.gain.setTargetAtTime(0, now, 0.42);
-    piano.source.stop(now + 3);
+    piano.level.gain.setTargetAtTime(0, now, CROSSFADE.fadeOut);
+    piano.source.stop(now + CROSSFADE.stopAfter);
     level.gain.setValueAtTime(0, now);
-    level.gain.setTargetAtTime(1, now, 0.65);
+    level.gain.setTargetAtTime(1, now, CROSSFADE.fadeIn);
   }
   source.start(now);
   piano = { source, level };

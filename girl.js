@@ -1,7 +1,9 @@
 'use strict';
+const FOOT_SPACING = 6.7;
+const STRIDE = { horizontal: 39, vertical: 24 };
 // One unit of phase is a step. The front foot stays on the same patch of paper
 // as the body passes over it. The other foot rolls off the toe and comes through.
-const stepLength = (dx, dy) => 1 / Math.hypot(dx / 39, dy / 24);
+const stepLength = (dx, dy) => 1 / Math.hypot(dx / STRIDE.horizontal, dy / STRIDE.vertical);
 function footPose(g, side) {
   const phase = (g.phase + (side === 1 ? 0 : 1)) % 2;
   const through = Math.max(0, phase - 1);
@@ -14,11 +16,11 @@ function footPose(g, side) {
   const heel = Math.sin(Math.PI * clamp((phase - 1.57) / 0.43)) ** 2;
   const stride = g.gait;
   const resting = side * g.dir * (g.back ? -1 : 1);
-  const offsetX = along * forward + lateral * g.dir * 6.7;
+  const offsetX = along * forward + lateral * g.dir * FOOT_SPACING;
   // Ease the ends of vertical strides into the depth of the page.
   const offsetY = 8 * Math.tanh((along * g.dy) / 8) - side * g.dx * 2.1;
   return {
-    x: lerp(resting * 6.7, offsetX, stride),
+    x: lerp(resting * FOOT_SPACING, offsetX, stride),
     y: offsetY * stride,
     hip: lerp(resting * 5, lateral * g.dir * 5, stride),
     lift: (3.5 + 3.1 * forward) * lift * stride,
