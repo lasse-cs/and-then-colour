@@ -58,6 +58,7 @@ def exercise(browser, width, height, motion):
         check(player.jumpStart === null && game.rings.at(-1).splash, 'landing');
       }
       check(player.coatColors.join() === '0,2', 'unique coat colours');
+      expireEffects();
       paintScene();
     }""")
     page.evaluate('bloomRequest')

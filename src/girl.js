@@ -267,4 +267,4 @@ function drawUpperBody(c, g, t, profile, weight, colour) {
   c.restore();
 }
 
-export { drawGirl, drawSeatedGirl };
+export { drawSeatedGirl, drawGirl };

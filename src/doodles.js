@@ -296,7 +296,7 @@ export {
   releaseSeeds,
   paintedDoodles,
   placeDoodle,
-  doodleCells,
-  drawDoodlePaint,
   resetDoodles,
+  drawDoodlePaint,
+  doodleCells,
 };

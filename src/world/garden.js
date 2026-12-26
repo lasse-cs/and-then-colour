@@ -150,11 +150,11 @@ const portraitDoodles = [
 
 export {
   decorative,
+  limits,
+  GROUND,
   treePlacements,
   poolPlacements,
   positionFor,
-  GROUND,
   portraitDoodles,
   framingFor,
-  limits,
 };

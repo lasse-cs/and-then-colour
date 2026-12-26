@@ -390,4 +390,4 @@ function drawTree(c, tr, t, person) {
 }
 const treeImages = treesInPen.map((_, i) => sketchTree(i));
 
-export { swingGround, leaf, drawTree, swingOffset, leavesFor };
+export { swingGround, swingOffset, drawTree, leaf, leavesFor };

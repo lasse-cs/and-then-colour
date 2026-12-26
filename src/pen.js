@@ -218,8 +218,8 @@ export {
   outlineOf,
   haze,
   surface,
-  makePaper,
   drawPuddle,
   sparkle,
+  makePaper,
   paintPool,
 };

@@ -426,4 +426,4 @@ function drawOkapi(c, t) {
   c.restore();
 }
 
-export { moveOkapi, okapi, resetOkapi, drawHooves, drawOkapi, greetOkapi };
+export { moveOkapi, okapi, greetOkapi, resetOkapi, drawHooves, drawOkapi };

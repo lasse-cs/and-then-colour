@@ -6,15 +6,20 @@ def load_game(page, url):
     page.evaluate("""async () => {
       for (const path of [
   "src/state.js",
+  "src/gameplay/effects.js",
   "src/world/objects.js",
   "src/viewport.js",
   "src/sound.js",
   "src/gameplay/motion.js",
   "src/doodles.js",
-  "src/main.js",
+  "src/gameplay/paint.js",
   "src/okapi.js",
+  "src/gameplay/player.js",
+  "src/rendering/scene.js",
+  "src/main.js",
   "src/math.js",
-  "src/world/garden.js"
+  "src/world/garden.js",
+  "src/world/layout.js",
 ]) {
         const module = await import('./' + path);
         for (const name of Object.keys(module)) {
