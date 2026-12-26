@@ -22,6 +22,10 @@ The reusable pen drawing and its placements live in `doodles.js`. The three-blad
 - `sound.js` mixes the piano loops and sound effects. Add the optional `assets/bloom.mp3` to crossfade from Snowlight to Bloom when all ten trees have leaves. Without it, Snowlight keeps playing. The first three seconds of `assets/touch.mp3` hold six steps spaced half a second apart. The three paint dips start at 3, 4 and 5 seconds. The bloom starts at 6 seconds.
 - `index.html` and `game.css` provide the title, pause menu and controls.
 
+## Gameplay check
+
+With the same server and Playwright setup as the benchmark, run `python3 tests/garden.py` to check landscape and portrait play, reduced motion, completion, missing music and restart.
+
 ## Performance check
 
 With a local server running on port 3000, run `python3 tests/benchmark.py`. Optionally pass another game URL as the first argument. This developer test uses Python Playwright and Chromium. Install them with `python3 -m pip install playwright` and `python3 -m playwright install chromium` if needed. The game itself has no package dependencies.
