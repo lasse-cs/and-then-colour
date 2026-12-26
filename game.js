@@ -56,6 +56,7 @@ const woods = [
 });
 function startOnSwing() {
   sitOn(woods[0]);
+  resetOkapi();
   camera.leftMargin = -player.x;
 }
 function sitOn(tree) {
@@ -510,6 +511,7 @@ function paintScene() {
   );
   c.drawImage(ground, -1440, -1020, 2880, 2040);
   drawDoodlePaint(c, time);
+  drawHooves(c);
   tracks.draw(c, prints);
   for (const p of puddles) if (visible(p, 130)) drawPuddle(c, p, reduced ? 0 : time);
   petals.draw(c, flowers);
@@ -528,9 +530,17 @@ function paintScene() {
     stroke(c, cursor, 1.6, 0.68);
     oval(c, aim.x, aim.y, 2.5, 1.7);
   }
-  for (let tr of woods) if (tr.y <= player.y + 32 && visible(tr, 415)) drawTree(c, tr, time, player);
-  if (!player.swing) drawGirl(c, player, time);
-  for (let tr of woods) if (tr.y > player.y + 32 && visible(tr, 415)) drawTree(c, tr, time, player);
+  // Interleave the two walkers with the trunks so the okapi can take cover.
+  const behind = okapi.y < player.y;
+  const first = Math.min(okapi.y, player.y) + 32;
+  const last = Math.max(okapi.y, player.y) + 32;
+  for (const tr of woods) if (tr.y <= first && visible(tr, 415)) drawTree(c, tr, time, player);
+  if (behind) drawOkapi(c, time);
+  else if (!player.swing) drawGirl(c, player, time);
+  for (const tr of woods) if (tr.y > first && tr.y <= last && visible(tr, 415)) drawTree(c, tr, time, player);
+  if (!behind) drawOkapi(c, time);
+  else if (!player.swing) drawGirl(c, player, time);
+  for (const tr of woods) if (tr.y > last && visible(tr, 415)) drawTree(c, tr, time, player);
   sparks = sparks.filter((p) => time - p.start < p.life);
   for (const p of sparks) {
     let age = time - p.start,
@@ -564,6 +574,7 @@ function frame(now) {
   if (!paused && !document.hidden) {
     time += dt;
     walk(dt);
+    moveOkapi(dt);
     paintScene();
   }
   requestAnimationFrame(frame);
@@ -690,6 +701,13 @@ function aimAt(e, snap = true) {
     y: clamp((e.clientY - height / 2) / zoom + camera.y, -limits.y, limits.y),
   };
   if (snap) {
+    const x = (aim.x - okapi.x) * okapi.dir, y = aim.y - okapi.y;
+    if ((Math.abs(x) < 47 && y > -78 && y < 0) ||
+        (x > 16 && x < 74 && y > -137 && y <= -72)) {
+      greetOkapi();
+      aim = null;
+      return;
+    }
     for (const d of dandelions) {
       const dx = aim.x - d.x - 6 * d.size * d.dir;
       const dy = aim.y - d.y + 63 * d.size;

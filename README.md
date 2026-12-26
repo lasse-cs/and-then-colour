@@ -4,6 +4,8 @@ Start a local server in this directory with `python3 -m http.server 3000`, then 
 
 You start on a swing. Move to step off, or tap either swing to walk back and sit down. Walk with WASD, the arrow keys, or a click or tap on the ground. Hold and drag to steer. Walk through a puddle to tint your scarf, then follow the trail to the roots of a bare tree. Walk near ferns and dandelions to tint them, or beside a patterned cobble to colour the whole stone. Tap a dandelion head or brush past it to send three seeds drifting away. The head fills in again after three seconds. There are ten trees. Once all ten bloom, she jumps and splashes whenever she enters a puddle, even one that matches her scarf. The last tree’s colour fills her coat. Each new puddle colour adds a lasting splotch until you restart.
 
+The okapi hides behind trees when you get close. As more trees bloom it gains a chestnut coat and leaves colourful hoofprints. Tap it to see how it responds. After the last bloom it follows you and comes over for a nuzzle when tapped.
+
 Use **Esc** or **P** to pause, **M** to toggle sound. Sound begins with your first interaction. The pause menu has separate music and effects sliders. Your browser remembers the levels when local storage is available. Progress lasts for the open session. Reloading the page clears the garden.
 
 ## Adding a sketch
@@ -15,6 +17,7 @@ The reusable pen drawing and its placements live in `doodles.js`. The three-blad
 - `game.js` sets the map, input, camera, colour pickup, growth and game state. The opening clearing is arranged for portrait or landscape, then stays fixed once the player moves.
 - `pen.js` draws the paper, the paint pools and the ink strokes. Edit `palette` to tune the colours.
 - `wood.js` holds the tree drawings. Leaves grow at twig tips or in pairs along the feather tree’s curved fronds.
+- `okapi.js` draws the okapi and controls its movement, trust and hoofprints.
 - `girl.js` draws the girl. Her boots, shadow and upper body share the same step cycle. The game leaves a print on each lift and plays the sound of the opposite foot landing.
 - `sound.js` mixes the piano loop and sound effects. The first three seconds of `assets/touch.mp3` hold six steps spaced half a second apart. The three paint dips start at 3, 4 and 5 seconds. The bloom starts at 6 seconds.
 - `index.html` and `game.css` provide the title, pause menu and controls.
