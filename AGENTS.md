@@ -16,3 +16,9 @@ Check the new drawing at gameplay scale in landscape and portrait. Walk past bef
 ## Local checks
 
 Run `python3 -m http.server 3000` from the repository root and open [localhost:3000](http://localhost:3000). With the server running, use `python3 tests/garden.py` for gameplay checks. For rendering changes, compare `python3 tests/benchmark.py` before and after in the same browser and viewport. Both tests use Python Playwright and Chromium.
+
+## Conventions
+
+Read [the architecture guide](docs/architecture.md) before changing system boundaries.
+Keep native module imports explicit. Run `npm run check` and the browser checks
+in the [README](README.md#development). Check artwork and layout changes manually at gameplay scale.

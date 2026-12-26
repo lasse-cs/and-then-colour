@@ -4,26 +4,29 @@
 def load_game(page, url):
     page.goto(url)
     page.evaluate("""async () => {
-      for (const path of [
-  "src/state.js",
-  "src/gameplay/effects.js",
-  "src/world/objects.js",
-  "src/viewport.js",
-  "src/sound.js",
-  "src/gameplay/motion.js",
-  "src/world/scenery.js",
-  "src/art/doodles.js",
-  "src/gameplay/paint.js",
-  "src/gameplay/okapi.js",
-  "src/gameplay/player.js",
-  "src/rendering/scene.js",
-  "src/main.js",
-  "src/math.js",
-  "src/world/garden.js",
-  "src/world/layout.js",
-]) {
-        const module = await import('./' + path);
-        for (const name of Object.keys(module)) {
+      const bindings = {
+        state: 'game player camera',
+        'gameplay/effects': 'expireEffects',
+        'world/objects': 'woods puddles openingSwing isComplete',
+        viewport: 'view reduced el',
+        sound: 'openingScore foley piano bloomRequest',
+        'gameplay/motion': 'jumpDuration',
+        'world/scenery': 'dandelions stepNearDoodles paintedDoodles placeDoodle',
+        'art/doodles': 'releaseSeeds',
+        'gameplay/paint': 'enterPuddle bloom PUDDLE step',
+        'gameplay/okapi': 'okapi moveOkapi',
+        'gameplay/player': 'walk',
+        'rendering/scene': 'paintScene',
+        'rendering/trails': 'TRAILS',
+        main: 'restart',
+        math: 'random tau',
+        'world/garden': 'decorative',
+        'world/layout': 'prepareGround',
+      };
+      for (const [path, names] of Object.entries(bindings)) {
+        const module = await import('./src/' + path + '.js');
+        for (const name of names.split(' ')) {
+          if (!(name in module)) throw Error('Missing test binding ' + name);
           Object.defineProperty(window,name,{get:()=>module[name], configurable:true});
         }
       }

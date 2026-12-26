@@ -5,6 +5,7 @@ import { surface, fill, haze, oval, stroke } from './pen.js';
 // A pigment pool is built up from translucent, displaced layers. Reuse the
 // same silhouette and granulation across frames so the paint stays still.
 function splodge(r, wx, hy, variance, points = 15) {
+  /** @type {[number, number][]} */
   const poly = [];
   for (let i = 0; i < points; i++) {
     const angle = (i * tau) / points,

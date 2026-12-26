@@ -10,6 +10,6 @@
     "typescript": "^5.9.3"
   },
   "scripts": {
-    "check": "eslint . && prettier --check src eslint.config.js package.json"
+    "check": "eslint . && prettier --check src tests/*.js eslint.config.js package.json && tsc && node --test tests/*.test.js"
   }
 }

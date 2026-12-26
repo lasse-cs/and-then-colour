@@ -16,7 +16,7 @@ def exercise(browser, width, height, motion):
     page.route('**/bloom.mp3', lambda route: route.fulfill(status=404))
     load_game(page, url)
     page.wait_for_function('game.time > 0')
-    assert page.evaluate('player.swing === woods[0]')
+    assert page.evaluate('player.swing === openingSwing')
     page.keyboard.down('d')
     page.wait_for_function('game.firstStep && !player.swing')
     page.keyboard.up('d')
@@ -57,15 +57,35 @@ def exercise(browser, width, height, motion):
         walk(0);
         check(player.jumpStart === null && game.rings.at(-1).splash, 'landing');
       }
+      // Steering along the rim must not trigger another jump.
+      player.x = pool.x + pool.size * (PUDDLE.enterRadius + PUDDLE.exitRadius) / 2;
+      enterPuddle(player);
+      check(player.puddle === pool && player.jumpStart === null, 'puddle rim');
       check(player.coatColors.join() === '0,2', 'unique coat colours');
       expireEffects();
       paintScene();
+      const random = Math.random;
+      try {
+        Math.random = () => 0.6;
+        for (let i = 0; i <= Math.max(TRAILS.prints, TRAILS.flowers); i++) {
+          step({x: 3000 + i * 100, y: 0, color: 0}, 1, 0, 1, 0);
+        }
+        check(game.prints.length === TRAILS.prints, 'print limit');
+        check(game.flowers.length === TRAILS.flowers, 'flower limit');
+      } finally {
+        Math.random = random;
+      }
     }""")
     page.evaluate('bloomRequest')
     assert page.evaluate('piano.source.buffer === openingScore && el("audioHelp").hidden')
+    opening = page.evaluate('openingSwing.x')
+    page.set_viewport_size(dict(width=height, height=width))
+    page.wait_for_function('view.width === innerWidth')
+    assert page.evaluate('openingSwing.x') == opening
     page.evaluate('restart()')
-    assert page.evaluate('''player.swing === woods[0] && !game.bloomCount && !player.coatColors.length
-        && !okapi.friendly && !paintedDoodles.size && !game.rings.length
+    assert page.evaluate('openingSwing.x') != opening
+    assert page.evaluate('''player.swing === openingSwing && !game.bloomCount && !player.coatColors.length
+        && !game.prints.length && !game.flowers.length && !okapi.friendly && !paintedDoodles.size && !game.rings.length
         && dandelions.every(d => d.released === -Infinity)''')
     assert not errors, errors
     page.close()

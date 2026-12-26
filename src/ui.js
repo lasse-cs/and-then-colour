@@ -3,6 +3,8 @@ import { game, forgetMovement } from './state.js';
 import { fadeAudio, enableAudio } from './sound.js';
 import { woods, isComplete } from './world/objects.js';
 
+const menu = /** @type {HTMLDialogElement} */ (el('menu'));
+
 function announce(message, duration = 3.2) {
   el('message').textContent = message;
   el('message').classList.add('show');
@@ -33,10 +35,10 @@ function pause() {
     : 'Use WASD, the arrow keys, or click to walk.';
   el('controls').textContent += ' Tap a swing to sit down.';
   confirmRestart(false);
-  el('menu').showModal();
+  menu.showModal();
 }
 function resume() {
-  el('menu').close();
+  menu.close();
   game.paused = false;
   enableAudio();
   canvas.focus({ preventScroll: true });

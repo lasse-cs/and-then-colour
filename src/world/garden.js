@@ -1,5 +1,12 @@
 const limits = { x: 1030, y: 640 };
 const GROUND = { width: 2880, height: 2040, scale: 1.28, seed: 8248 };
+/**
+ * @typedef {{x:number, y:number, size:number}} Position
+ * @typedef {Position & {key:string, portrait?:Partial<Position>, square?:Partial<Position>}} Placement
+ * @typedef {'wide'|'square'|'portrait'} Framing
+ * @typedef {[number, number, number, keyof typeof import('../art/doodles.js').sketches, 1|-1]} Doodle
+ */
+/** @type {(Placement & {type:0|1|2|3, dir:1|-1, seed:number, bird:boolean})[]} */
 const treePlacements = [
   {
     key: 'opening-swing',
@@ -72,6 +79,7 @@ const treePlacements = [
     portrait: { x: -536 },
   },
 ];
+/** @type {(Placement & {id:0|1|2})[]} */
 const poolPlacements = [
   { key: 'opening-rose', x: -285, y: 129, id: 0, size: 1.04, portrait: { x: -157, y: 155, size: 1 } },
   { key: 'opening-blue', x: 258, y: -20, id: 1, size: 1, portrait: { x: 176, y: -33, size: 0.92 } },
@@ -82,16 +90,27 @@ const poolPlacements = [
   { key: 'south', x: -292, y: 577, id: 1, size: 0.92, portrait: { x: -498 } },
   { key: 'southwest', x: -811, y: 481, id: 2, size: 0.95 },
 ];
+/**
+ * @param {number} width
+ * @param {number} height
+ * @returns {Framing}
+ */
 function framingFor(width, height) {
   return width < height * 1.02 ? 'portrait' : width < height * 1.46 ? 'square' : 'wide';
 }
 // Always resolve from the original placement so rotating twice restores the opening.
+/**
+ * @param {Placement} placement
+ * @param {Framing} layout
+ * @returns {Position}
+ */
 function positionFor({ x, y, size, portrait, square }, layout) {
   const override = layout === 'portrait' ? portrait : layout === 'square' ? square : undefined;
   return { x, y, size, ...override };
 }
 // [x, y, scale, sketch, direction]. A direction of -1 mirrors the drawing.
 // Portrait uses a separate group near the centre to leave room for its trees.
+/** @type {Doodle[]} */
 const decorative = [
   [-362, 15, 0.92, 'sprout', 1],
   [398, 180, 0.91, 'fern', -1],
@@ -129,6 +148,7 @@ const decorative = [
   [-192, 250, 0.59, 'tuft', -1],
   [-475, 521, 0.84, 'stump', 1],
 ];
+/** @type {Doodle[]} */
 const portraitDoodles = [
   [38, 297, 0.91, 'sprout', -1],
   [-247, 12, 0.98, 'fern', 1],

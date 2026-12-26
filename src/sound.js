@@ -11,7 +11,7 @@ let openingScore, bloomScore, bloomRequest;
 let unlocked = false,
   muted = false,
   soundTimer;
-const sliders = [document.getElementById('music'), document.getElementById('effects')];
+const sliders = ['music', 'effects'].map((id) => /** @type {HTMLInputElement} */ (el(id)));
 const prefsKey = 'inkbloom.audio.v1';
 try {
   const saved = JSON.parse(localStorage.getItem(prefsKey));
@@ -94,7 +94,9 @@ function enableAudio() {
   unlocked = true;
   clearTimeout(soundTimer);
   if (!audioCtx) {
-    const Context = window.AudioContext || window.webkitAudioContext;
+    const Context =
+      window.AudioContext ||
+      /** @type {Window & {webkitAudioContext?:typeof AudioContext}} */ (window).webkitAudioContext;
     if (!Context) return;
     audioCtx = new Context();
     master = audioCtx.createGain();
