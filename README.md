@@ -2,13 +2,13 @@
 
 Start a local server in this directory with `python3 -m http.server 3000`, then open `http://localhost:3000`. The game uses Canvas 2D and Web Audio with local assets and no build step.
 
-Walk with WASD, the arrow keys, or a click or tap on the ground. Hold and drag to steer. Walk through a puddle to tint your scarf, then follow the trail to the roots of a bare tree. There are ten trees. Change paint at any time, even after every tree has leaves.
+Walk with WASD, the arrow keys, or a click or tap on the ground. Hold and drag to steer. Walk through a puddle to tint your scarf, then follow the trail to the roots of a bare tree. Walk near ferns to tint them, or beside a patterned cobble to colour the whole stone. There are ten trees. Change paint at any time, even after every tree has leaves.
 
 Use **Esc** or **P** to pause, **M** to toggle sound. Sound begins with your first interaction. The pause menu has separate music and effects sliders. Your browser remembers the levels when local storage is available. Progress lasts for the open session. Reloading the page clears the garden.
 
 ## Adding a sketch
 
-The reusable pen drawing and its placements live in `doodles.js`. The three-blade `sprout` shows how to add colour. The `stones` show how to add plain scenery. See [the short art and code guide](AGENTS.md) for future changes.
+The reusable pen drawing and its placements live in `doodles.js`. The three-blade `sprout` shows how to add colour. The `cobble` helper keeps each pattern visible over a single wash. The `stones` show how to add plain scenery. See [the short art and code guide](AGENTS.md) for future changes.
 
 ## Where to edit
 
