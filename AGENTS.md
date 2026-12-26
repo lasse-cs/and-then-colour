@@ -1,4 +1,6 @@
-# Adding a scanned doodle to and then, colour.
+# and then, colour.
+
+## Adding a scanned doodle
 
 Keep the character of the original pen strokes. The supplied scan can be a full sheet. Use the silhouette, uneven curves, gaps and a few retraced lines. Leave out the paper colour, ruling, shadow and scanner edges. The three blades of grass in `doodles.js` are the reference for line weight and simplicity. Preserve the quiet empty areas around the girl.
 
@@ -9,4 +11,8 @@ For a small object, draw one named entry in `sketches` in `doodles.js`. Use `nib
 - For a specific interaction, use `onStep(item, girl, time)` on that sketch. It runs on each nearby footfall, including before the girl finds paint. Keep per-copy state on `item`, use `reset(item)` for custom fields and guard one-shot events.
 - Keep static linework out of the frame loop. Use the existing drawing helpers, bounded trail caches and local step checks. The game runs as static files without a build step.
 
-Check the new drawing at gameplay scale in landscape and portrait. Walk past before and after picking up paint, switch colours and restart. For changes to rendering or many new placements, compare the same browser and viewport with the benchmark in the README.
+Check the new drawing at gameplay scale in landscape and portrait. Walk past before and after picking up paint, switch colours and restart.
+
+## Local checks
+
+Run `python3 -m http.server 3000` from the repository root and open [localhost:3000](http://localhost:3000). With the server running, use `python3 tests/garden.py` for gameplay checks. For rendering changes, compare `python3 tests/benchmark.py` before and after in the same browser and viewport. Both tests use Python Playwright and Chromium.
