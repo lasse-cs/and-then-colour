@@ -2,7 +2,7 @@
 // Decoding the audio once allows immediate, sample-timed effects and
 // uninterrupted looping, including when the game runs offline.
 let audioCtx, master, musicLevel, effectLevel, piano, foley;
-const scores = {};
+let openingScore, bloomScore, bloomRequest;
 let unlocked = false,
   muted = false,
   soundTimer;
@@ -40,24 +40,32 @@ function applyLevels() {
   }
   quiet = silent;
 }
+async function decodeSound(id) {
+  const response = await fetch(el(id).getAttribute('src'));
+  if (!response.ok) throw Error('Audio unavailable');
+  return audioCtx.decodeAudioData(await response.arrayBuffer());
+}
 async function loadSounds() {
-  async function decode(id) {
-    const url = el(id).getAttribute('src');
-    const response = await fetch(url);
-    if (!response.ok) throw Error('Audio unavailable');
-    return audioCtx.decodeAudioData(await response.arrayBuffer());
-  }
-  const effects = decode('contact').then((buffer) => (foley = buffer));
-  const music = ['score', 'bloomScore'].map(async (id) => {
-    scores[id] = await decode(id);
+  const effects = decodeSound('contact').then((buffer) => (foley = buffer));
+  const music = decodeSound('score').then((buffer) => {
+    openingScore = buffer;
     updateMusic();
   });
-  await Promise.all([...music, effects]);
+  await Promise.all([music, effects]);
 }
 
-// Use the current garden state even if decoding finishes after a restart.
+// Request the optional second loop only once, when the garden is complete.
+// Recheck completion after decoding in case the player restarted meanwhile.
 function updateMusic() {
-  const buffer = complete ? scores.bloomScore ?? scores.score : scores.score;
+  if (complete && audioCtx && !bloomRequest) {
+    bloomRequest = decodeSound('bloomScore').then((buffer) => {
+      bloomScore = buffer;
+      updateMusic();
+    }).catch(() => {
+      // Keep the opening loop playing when the optional track is unavailable.
+    });
+  }
+  const buffer = complete && bloomScore ? bloomScore : openingScore;
   if (!buffer || piano?.source.buffer === buffer) return;
   const now = audioCtx.currentTime;
   const source = audioCtx.createBufferSource();

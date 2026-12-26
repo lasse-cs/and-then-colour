@@ -19,7 +19,7 @@ The reusable pen drawing and its placements live in `doodles.js`. The three-blad
 - `wood.js` holds the tree drawings. Leaves grow at twig tips or in pairs along the feather tree’s curved fronds.
 - `okapi.js` draws the okapi and controls its movement, trust and hoofprints.
 - `girl.js` draws the girl. Her boots, shadow and upper body share the same step cycle. The game leaves a print on each lift and plays the sound of the opposite foot landing.
-- `sound.js` mixes the piano loop and sound effects. The first three seconds of `assets/touch.mp3` hold six steps spaced half a second apart. The three paint dips start at 3, 4 and 5 seconds. The bloom starts at 6 seconds.
+- `sound.js` mixes the piano loops and sound effects. Add the optional `assets/bloom.mp3` to crossfade from Snowlight to Bloom when all ten trees have leaves. Without it, Snowlight keeps playing. The first three seconds of `assets/touch.mp3` hold six steps spaced half a second apart. The three paint dips start at 3, 4 and 5 seconds. The bloom starts at 6 seconds.
 - `index.html` and `game.css` provide the title, pause menu and controls.
 
 ## Performance check
@@ -30,4 +30,4 @@ The benchmark moves the camera over an opening scene and a garden with ten bloom
 
 ## Credits
 
-Both piano tracks and the sound effects were generated with Sound. The piano loops switch from Snowlight to Bloom when all ten trees have leaves and the effects were trimmed, filtered and mixed for the game. Caveat SemiBold is distributed under the SIL Open Font License in `assets/Caveat-LICENSE.txt`.
+The piano tracks and sound effects were generated with Sound. The effects were trimmed, filtered and mixed for the game. Caveat SemiBold is distributed under the SIL Open Font License in `assets/Caveat-LICENSE.txt`.
