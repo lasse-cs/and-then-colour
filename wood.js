@@ -242,14 +242,26 @@ function sketchTree(index) {
   );
   return c.canvas;
 }
-function swing(c, t) {
-  const k = Math.sin(t * 1.25) * 3;
+// The walking target stays on the ground as the seat moves above it.
+const swingX = 79;
+function swingGround(tree) {
+  return { x: tree.x + tree.dir * swingX * tree.size, y: tree.y + 5 };
+}
+function swingOffset(t) {
+  return reduced ? 0 : 8 * Math.sin(t * 1.25);
+}
+function swing(c, t, rider) {
+  const offset = swingOffset(t);
   c.save();
-  c.translate(79, -171);
-  c.transform(1, 0, k * 0.009, 1, 0, 0);
-  stroke(c, 'M-18 -2L-19 115M17 0L18 114', 1.42);
-  nib(c, 'M-24 115L23 113L25 119L-22 121Z M-22 118L24 116', 1.5);
-  stroke(c, 'M-21 -5L-17 2M-18 -5L-15 2M14 -4L18 3M18 -4L21 2M-20 111L-17 113M16 110L20 112', 2.1);
+  c.translate(swingX, -171);
+  c.save();
+  c.transform(1, 0, offset / 114, 1, 0, 0);
+  stroke(c, 'M-18 -2L-26 115M17 0L26 114', 1.55);
+  stroke(c, 'M-21 -5L-17 2M-18 -5L-15 2M14 -4L18 3M18 -4L21 2M-28 111L-24 113M24 110L28 112', 2.1);
+  c.restore();
+  c.translate(offset, 114);
+  nib(c, 'M-32 1L31 -1L33 5L-30 7Z M-30 4L32 2', 1.5);
+  if (rider) drawSeatedGirl(c, rider, t);
   c.restore();
 }
 function bird(c, x, y, t, dir) {
@@ -339,7 +351,7 @@ function drawTree(c, tr, t, person) {
     c.globalAlpha *= 1 - 0.67 * behind;
   }
   c.drawImage(treeImages[tr.type], -195, -365, 390, 410);
-  if (tr.type === 0) swing(c, t);
+  if (tr.type === 0) swing(c, t, person.swing === tr ? person : null);
   if (tr.bird) {
     if (tr.type === 2) bird(c, 98, -193, t, -1);
     else bird(c, -92, -191, t, 1);

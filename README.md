@@ -2,7 +2,7 @@
 
 Start a local server in this directory with `python3 -m http.server 3000`, then open `http://localhost:3000`. The game uses Canvas 2D and Web Audio with local assets and no build step.
 
-Walk with WASD, the arrow keys, or a click or tap on the ground. Hold and drag to steer. Walk through a puddle to tint your scarf, then follow the trail to the roots of a bare tree. Walk near ferns and dandelions to tint them, or beside a patterned cobble to colour the whole stone. Tap a dandelion head or brush past it to send three seeds drifting away. The head fills in again after three seconds. There are ten trees. Change paint at any time, even after every tree has leaves.
+You start on a swing. Move to step off, or tap either swing to walk back and sit down. Walk with WASD, the arrow keys, or a click or tap on the ground. Hold and drag to steer. Walk through a puddle to tint your scarf, then follow the trail to the roots of a bare tree. Walk near ferns and dandelions to tint them, or beside a patterned cobble to colour the whole stone. Tap a dandelion head or brush past it to send three seeds drifting away. The head fills in again after three seconds. There are ten trees. Change paint at any time, even after every tree has leaves.
 
 Use **Esc** or **P** to pause, **M** to toggle sound. Sound begins with your first interaction. The pause menu has separate music and effects sliders. Your browser remembers the levels when local storage is available. Progress lasts for the open session. Reloading the page clears the garden.
 

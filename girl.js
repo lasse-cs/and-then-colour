@@ -136,7 +136,8 @@ function head(c, t, back, blink, look) {
 }
 // The sleeves curve into the pockets. Their shape is fixed to the coat,
 // leaving the movement to the hem, scarf and changing weight on each foot.
-function drawCoat(c, profile, back, weight) {
+function drawCoat(c, profile, weight, g) {
+  const { back, swing: seated } = g;
   c.save();
   c.translate(0, -54);
   c.transform(1, 0, -0.08 * profile + 0.022 * weight, 1, 0, 0);
@@ -161,7 +162,14 @@ function drawCoat(c, profile, back, weight) {
     c.save();
     c.translate(profile * 3, 0);
     c.scale(side * (side === 1 ? 1 - 0.27 * profile : 1 + 0.17 * profile), 1);
-    if (back) {
+    if (seated) {
+      const sleeve = 'M11 1 Q14 1 19 8 L21 2 L28 4 Q26 22 18 19 Q12 16 10 12';
+      fill(c, sleeve, paper);
+      nib(c, sleeve, 1.8);
+      stroke(c, 'M20 6L27 8 M16 13L19 9', 1.2);
+      oval(c, 24, 1, 4.4, 5, ink);
+      stroke(c, 'M22 0L25 1', 1, 0.9, paper);
+    } else if (back) {
       nib(c, 'M11 0 Q22 10 18 19L14 21L12 13', 1.65);
     } else {
       const sleeve = 'M11 0 Q19 3 20 12 L15 22 L8 18 L12 10 L10 5';
@@ -192,14 +200,35 @@ function drawGirl(c, g, t) {
   for (const [i, f] of feet.entries())
     drawLeg(c, f, bob, profile, g.color < 0 ? paper : colour, g.back, i === 0 && profile > 0.4);
   c.translate(sway, bob);
+  drawUpperBody(c, g, t, profile, weight, colour);
+  c.restore();
+}
+function drawSeatedGirl(c, g, t) {
+  const colour = g.color < 0 ? ink : palette[g.color].mid;
+  c.save();
+  // The hem rests on the plank. Her boots dangle independently of the walk cycle.
+  c.translate(0, 20);
+  for (const side of [-1, 1]) {
+    const kick = reduced ? 0 : Math.sin(t * 2.5 + side * 0.6);
+    c.save();
+    c.scale(side, 1);
+    const foot = { hip: 6, x: 8 + kick * 2, y: 5, lift: 2 + kick * 2, angle: -0.15 + kick * 0.12 };
+    drawLeg(c, foot, 0, 0, g.color < 0 ? paper : colour, false, false);
+    c.restore();
+  }
+  drawUpperBody(c, g, t, 0, 0, colour);
+  c.restore();
+}
+function drawUpperBody(c, g, t, profile, weight, colour) {
+  c.save();
   scarf(c, t, profile, colour);
-  drawCoat(c, profile, g.back, weight);
+  drawCoat(c, profile, weight, g);
   const wrap = 'M-16 -60 Q-2 -53 15 -59 L13 -48 Q-1 -44 -17 -49Z';
   fill(c, wrap, colour);
   nib(c, wrap, 2.1);
   stroke(c, 'M-9 -52Q0 -49 8 -51', 1.1, 0.8, paper);
   // Let the head lag behind the rise of the body just a little.
-  const lag = reduced ? 0 : 0.57 * walk * Math.sin(tau * g.phase);
+  const lag = reduced ? 0 : 0.57 * g.gait * Math.sin(tau * g.phase);
   c.translate(1 + profile * 4, -84 + lag + Math.sin(t * 1.9) * 0.78);
   c.rotate(-0.073 + profile * 0.16 + Math.sin(t * 1.5) * 0.019 + weight * 0.011);
   head(c, t, g.back, t % 4.83 > 4.66 || (t % 9.1 > 1.67 && t % 9.1 < 1.78), profile);

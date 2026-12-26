@@ -52,6 +52,16 @@ const woods = [
   tr.leaves = leavesFor(tr);
   return tr;
 });
+function startOnSwing() {
+  sitOn(woods[0]);
+  camera.leftMargin = -player.x;
+}
+function sitOn(tree) {
+  Object.assign(player, swingGround(tree), {
+    swing: tree, gait: 0, phase: 0.5, back: false, dir: tree.dir, dx: 0, dy: 1,
+  });
+  aim = null;
+}
 const puddles = [
   [-285, 129, 0, 1.04],
   [258, -20, 1, 1],
@@ -102,6 +112,7 @@ function frameOpening(narrow) {
     puddles[4].x = 517;
     puddles[4].y = -523;
   }
+  startOnSwing();
   prepareGround();
 }
 function prepareGround() {
@@ -266,13 +277,14 @@ function walk(dt) {
     aim = null;
     held = null;
   }
-  if (held && time - held.start > 0.22) aimAt(held, false);
+  if (held && !held.swing && time - held.start > 0.22) aimAt(held, false);
   if (aim) {
     dx = aim.x - g.x;
     dy = aim.y - g.y;
     let d = Math.hypot(dx, dy);
     remaining = d;
     if (d < 1) {
+      if (aim.swing) sitOn(aim.swing);
       aim = null;
       dx = dy = 0;
     }
@@ -287,6 +299,7 @@ function walk(dt) {
     const ny = clamp(g.y + dy * speed, -limits.y, limits.y);
     const travel = Math.hypot(nx - g.x, ny - g.y);
     if (travel > 0) {
+      g.swing = null;
       walking = true;
       hideInstructions();
       dx = (nx - g.x) / travel;
@@ -324,14 +337,18 @@ function walk(dt) {
     el('message').classList.remove('show');
     hintAt = -1;
   }
-  const pursue = (pos, span, limit) => {
-    const margin = span * 0.105;
+  if (!firstStep) return;
+  // Keep the opening view steady while she walks towards the centre.
+  // Otherwise the camera can pull a held pointer behind her on the first step.
+  camera.leftMargin = Math.min(camera.leftMargin, Math.max(0, -g.x));
+  const pursue = (pos, span, limit, extraMargin = 0) => {
+    const margin = Math.max(span * 0.105, extraMargin);
     return (
       Math.sign(pos) * clamp((Math.abs(pos) - margin) * 1.04, 0, Math.max(0, limit + 300 - span * 0.5))
     );
   };
   const delay = reduced ? 1 : 1 - Math.exp(-5.5 * dt);
-  camera.x = lerp(camera.x, pursue(g.x, viewW, limits.x), delay);
+  camera.x = lerp(camera.x, pursue(g.x, viewW, limits.x, camera.leftMargin), delay);
   camera.y = lerp(camera.y, pursue(g.y - 62, viewH, limits.y), delay);
 }
 function drawPrint(c, p) {
@@ -464,7 +481,7 @@ function paintScene() {
     oval(c, aim.x, aim.y, 2.5, 1.7);
   }
   for (let tr of woods) if (tr.y <= player.y + 32 && visible(tr, 415)) drawTree(c, tr, time, player);
-  drawGirl(c, player, time);
+  if (!player.swing) drawGirl(c, player, time);
   for (let tr of woods) if (tr.y > player.y + 32 && visible(tr, 415)) drawTree(c, tr, time, player);
   sparks = sparks.filter((p) => time - p.start < p.life);
   for (const p of sparks) {
@@ -526,6 +543,7 @@ function pause() {
   el('controls').textContent = matchMedia('(pointer:coarse)').matches
     ? 'Tap to walk, or hold and drag to steer.'
     : 'Use WASD, the arrow keys, or click to walk.';
+  el('controls').textContent += ' Tap a swing to sit down.';
   confirmRestart(false);
   el('menu').showModal();
 }
@@ -552,6 +570,7 @@ function restart() {
     o.color = -1;
     o.previous = -1;
   });
+  startOnSwing();
   resetDoodles();
   time = 0;
   firstStep = false;
@@ -629,6 +648,19 @@ function aimAt(e, snap = true) {
         return;
       }
     }
+    // Test the hanging ropes and seat before the trunk, with room for a fingertip.
+    for (const tree of woods) {
+      if (tree.type !== 0) continue;
+      const ground = swingGround(tree);
+      const y = (aim.y - tree.y) / tree.size;
+      const x = (aim.x - ground.x) * tree.dir / tree.size;
+      const centre = swingOffset(time) * clamp((y + 171) / 114);
+      if (y >= -173 && y <= -29 && Math.abs(x - centre) <= 36) {
+        aim = { ...ground, swing: tree };
+        held.swing = true;
+        return;
+      }
+    }
     // Tapping the trunk is a request to visit the base. Leave the broad,
     // open gaps among the boughs available as ordinary walk targets.
     const tree = woods.find(
@@ -647,6 +679,8 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 canvas.addEventListener('pointermove', (e) => {
   if (held?.id === e.pointerId) {
+    if (held.swing && Math.hypot(e.clientX - held.clientX, e.clientY - held.clientY) < 9) return;
+    held.swing = false;
     held.clientX = e.clientX;
     held.clientY = e.clientY;
     aimAt(e, false);
@@ -654,7 +688,7 @@ canvas.addEventListener('pointermove', (e) => {
 });
 canvas.addEventListener('pointerup', (e) => {
   if (held?.id === e.pointerId) {
-    if (time - held.start > 0.22) aim = null;
+    if (!held.swing && time - held.start > 0.22) aim = null;
     held = null;
   }
 });
