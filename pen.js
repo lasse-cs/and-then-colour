@@ -76,48 +76,6 @@ function nib(c, d, w = 1.8, strength = 0.94, color = ink) {
   stroke(c, d, w * 0.44, strength * 0.47, color);
   c.restore();
 }
-function sprout(c, x, y, size, dir = 1, alpha = 0.88, color = ink) {
-  c.save();
-  c.translate(x, y);
-  c.scale(size * dir, size);
-  c.globalAlpha *= alpha;
-  nib(
-    c,
-    'M-16 -3 Q-26 -17 -13 -39 Q-2 -59 23 -62 Q17 -55 8 -50 L-4 -37 L-14 -21 Q-19 -10 -16 -3',
-    1.45,
-    1,
-    color,
-  );
-  stroke(
-    c,
-    'M-18 -10Q-13 -45 21 -61 M-16 -25L-21 -21M-16 -28L-11 -29 M-12 -35L-4 -38 M-8 -41L2 -44 M-1 -48L10 -51 M6 -54L17 -57',
-    1.05,
-    0.95,
-    color,
-  );
-  nib(
-    c,
-    'M-9 -5Q-4 -37 20 -40 Q12 -30 5 -15 L-7 -10 M-9 -5 Q-4 -25 18 -39 M-5 -17L5 -19 M-1 -24L9 -25 M5 -30L13 -31',
-    1.42,
-    0.98,
-    color,
-  );
-  nib(
-    c,
-    'M-2 -3 Q15 -30 44 -24 Q24 -21 15 -10 Q4 -9 -2 -3 Q15 -21 34 -24 M7 -11L17 -13 M13 -16 L23 -17',
-    1.3,
-    0.95,
-    color,
-  );
-  stroke(
-    c,
-    'M-45 1Q-30 -3 -13 0T34 -1 M-39 3Q-23 -2 3 2T43 0 M-23 4Q-1 8 24 3 M15 -2Q33 -8 47 -5',
-    1.1,
-    0.91,
-    color,
-  );
-  c.restore();
-}
 function makePaper(width, height) {
   let c = surface(width, height),
     g = c.createImageData(width, height),

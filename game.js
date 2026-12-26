@@ -63,40 +63,7 @@ const puddles = [
   [-811, 481, 2, 0.95],
 ].map(([x, y, id, size]) => ({ x, y, id, size, image: paintImages[id] }));
 const near = (a, b, d = 125) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.55) < d;
-const decorative = [
-  [-362, 15, 0.92, 'sprout', 1],
-  [398, 180, 0.96, 'sprout', -1],
-  [-599, 373, 0.62, 'sprout', -1],
-  [-384, 316, 1.06, 'sprout', 1],
-  [260, 292, 0.98, 'sprout', 1],
-  [-68, -316, 0.6, 'sprout', -1],
-  [694, 419, 1.09, 'sprout', -1],
-  [-790, 148, 1.06, 'sprout', 1],
-  [67, -194, 0.78, 'stones', -1],
-  [-155, 248, 0.76, 'stones', 1],
-  [306, -117, 0.8, 'stones', 1],
-  [593, 122, 0.8, 'stones', 1],
-  [-598, 19, 0.83, 'stones', -1],
-  [101, 155, 0.81, 'tuft', 1],
-  [120, 158, 0.41, 'tuft', -1],
-  [-217, -66, 0.82, 'tuft', -1],
-  [344, 50, 0.79, 'tuft', 1],
-  [-449, 35, 0.78, 'tuft', 1],
-  [-556, 23, 0.89, 'tuft', -1],
-  [558, 110, 0.91, 'tuft', 1],
-  [481, 124, 0.65, 'tuft', -1],
-  [241, -201, 0.61, 'tuft', 1],
-  [-294, -213, 0.88, 'tuft', 1],
-  [-329, 322, 0.75, 'tuft', -1],
-  [313, 301, 0.69, 'tuft', 1],
-  [354, 421, 0.8, 'stones', 1],
-  [-205, -317, 0.64, 'stones', 1],
-  [-109, 298, 0.6, 'tuft', -1],
-  [-192, 250, 0.59, 'tuft', -1],
-  [-475, 521, 0.84, 'stump', 1],
-];
 let portrait, layout;
-const grasses = [];
 const widePositions = woods.slice(0, 5).map((o) => [o.x, o.y, o.size]);
 const widePaint = puddles.slice(0, 3).map((o) => [o.x, o.y, o.size]);
 function frameOpening(narrow) {
@@ -137,31 +104,9 @@ function frameOpening(narrow) {
   }
   prepareGround();
 }
-function grassSketch(c, x, y, size, dir, opacity) {
-  grasses.push({ x, y, size, dir, color: -1, start: 0 });
-  sprout(c, x, y, size, dir, opacity);
-}
-function paintGrass(c, grass) {
-  const { x, y, dir, size, start, color } = grass;
-  if (color < 0 || !visible(grass)) return;
-  const col = palette[color];
-  c.save();
-  c.translate(x, y);
-  c.scale(size * dir, size);
-  c.globalCompositeOperation = 'multiply';
-  c.globalAlpha = 0.86 * clamp((time - start) * 3.8);
-  fill(
-    c,
-    'M-16 -4 Q-26 -17 -13 -39 Q-2 -59 23 -62 Q17 -55 8 -50 L-4 -37 L-14 -21 Q-19 -10 -16 -4',
-    col.mid,
-  );
-  fill(c, 'M-9 -5 Q-4 -37 20 -40 Q12 -30 5 -15 L-7 -10Z', col.wash);
-  fill(c, 'M-2 -3 Q15 -30 44 -24 Q24 -21 15 -10 Q4 -9 -2 -3', col.light);
-  c.restore();
-}
-const motifs = { sprout: grassSketch, tuft, stones, stump };
 function prepareGround() {
-  grasses.length = 0;
+  doodleCells.clear();
+  paintedDoodles.clear();
   let c = surface(2880, 2040, 1.28),
     r = random(8248);
   c.translate(1440, 1020);
@@ -191,23 +136,10 @@ function prepareGround() {
   }
   for (const [x, y, size, name, dir] of decorative) {
     if (portrait && Math.abs(x) < 390) continue;
-    motifs[name](c, x, y, size, dir, 0.93);
+    placeDoodle(c, x, y, size, name, dir, 0.93);
   }
   if (portrait) {
-    grassSketch(c, 38, 297, 0.91, -1);
-    grassSketch(c, -247, 12, 0.88, 1);
-    grassSketch(c, 56, -395, 0.62, 1);
-    tuft(c, -167, -112, 0.74, -1);
-    tuft(c, 237, 413, 0.73, 1);
-    tuft(c, -91, -65, 0.81, -1);
-    stones(c, 212, -153, 0.7, 1);
-    stones(c, -44, 233, 0.72, 1);
-    tuft(c, 117, 129, 0.65, -1);
-    tuft(c, 140, -206, 0.74, -1);
-    tuft(c, -72, -430, 0.67, 1);
-    tuft(c, 14, -178, 0.56, 1);
-    grassSketch(c, -53, 442, 0.85, 1);
-    tuft(c, 227, 560, 0.8, -1);
+    for (const row of portraitDoodles) placeDoodle(c, ...row);
   }
   for (let i = 0; i < 235; i++) {
     let x = (r() - 0.5) * 2580,
@@ -219,8 +151,8 @@ function prepareGround() {
       continue;
     if (puddles.some((p) => near(p, { x, y }, 158))) continue;
     let pattern = r();
-    const fn = pattern < 0.64 ? tuft : pattern < 0.84 ? stones : grassSketch;
-    fn(c, x, y, 0.52 + r() * 0.63, r() < 0.5 ? 1 : -1, 0.78);
+    const name = pattern < 0.64 ? 'tuft' : pattern < 0.84 ? 'stones' : 'sprout';
+    placeDoodle(c, x, y, 0.52 + r() * 0.63, name, r() < 0.5 ? 1 : -1, 0.78);
   }
   // A dotted perimeter of fine grass is the boundary of the paper garden.
   for (let i = 0; i < 360; i++) {
@@ -229,7 +161,7 @@ function prepareGround() {
       d = r() < 0.5 ? 1 : -1;
     let x = edge ? z * 1100 : d * (1082 + 35 * r()),
       y = edge ? d * (690 + 30 * r()) : z * 686;
-    tuft(c, x, y, 0.45 + r() * 0.54, d, 0.52);
+    placeDoodle(c, x, y, 0.45 + r() * 0.54, 'tuft', d, 0.52);
   }
   ground = c.canvas;
 }
@@ -308,23 +240,18 @@ function getPaint(p) {
 }
 function step(g, dx, dy, side, offset) {
   footstep(g.color !== -1, side);
+  stepNearDoodles(g, time);
   if (g.color < 0) return;
   const x = g.x - dx * offset + dy * side * 6.7,
     y = g.y - dy * offset - dx * side * 5;
   const seed = Math.random(),
     id = g.color;
-  for (const clump of grasses) {
-    if (clump.color !== id && near(g, clump, 97)) {
-      clump.color = id;
-      clump.start = time;
-    }
-  }
   prints.push({ x, y, angle: Math.atan2(dx, -dy), start: time, id, side, seed });
-  if (prints.length > 1700) prints.shift();
+  if (prints.length > 1700) tracks.discard(prints);
   const spot = { x: x + dy * side * (16 + seed * 21), y: y - dx * side * (16 + seed * 14) };
   if (seed > 0.42 && !puddles.some((p) => near(p, spot, 98)) && !flowers.some((p) => near(p, spot, 41))) {
     flowers.push({ ...spot, id, start: time, side, seed });
-    if (flowers.length > 650) flowers.shift();
+    if (flowers.length > 650) petals.discard(flowers);
   }
   if (seed > 0.79) scatter(x, y, id, 3, 0.34);
 }
@@ -424,7 +351,7 @@ function flower(c, f) {
   c.save();
   c.translate(f.x, f.y);
   c.scale(f.side * a, a);
-  c.rotate(0.06 * Math.sin(time * 2 + f.seed * 10));
+  c.rotate(0.06 * Math.sin(time * 2 + f.seed * 10) * clamp(3 - (time - f.start)));
   stroke(c, 'M0 1Q-3 -10 4 ' + -h, 1.27, 0.86);
   leaf(c, 0, -4, 1.05, 0.49, 1, col);
   leaf(c, 1, -9, -0.73, 0.37, 0, col);
@@ -439,6 +366,66 @@ function flower(c, f) {
 }
 const visible = (p, margin = 95) =>
   Math.abs(p.x - camera.x) < viewW / 2 + margin && Math.abs(p.y - camera.y) < viewH / 2 + margin;
+// When a mark finishes animating, draw it into small, reusable sections of
+// the paper. At the trail limit, only the sections touched by a departing
+// mark need repainting. Keep a one-pixel gutter for smooth camera motion.
+function markLayer(settleAt, render) {
+  const side = 256,
+    tiles = new Map();
+  let collection,
+    cursor = 0;
+  const coord = (v) => Math.floor(v / side);
+  function change(mark, remove) {
+    for (let y = coord(mark.y - 52); y <= coord(mark.y + 46); y++) {
+      for (let x = coord(mark.x - 46); x <= coord(mark.x + 46); x++) {
+        const key = x + ',' + y;
+        if (!tiles.has(key)) tiles.set(key, { x: x * side, y: y * side, marks: new Set() });
+        const tile = tiles.get(key);
+        if (remove) tile.marks.delete(mark);
+        else tile.marks.add(mark);
+        tile.dirty = true;
+        if (!tile.marks.size) tiles.delete(key);
+      }
+    }
+  }
+  function discard(list) {
+    const oldest = list.shift();
+    if (collection === list && cursor > 0) {
+      change(oldest, true);
+      cursor--;
+    }
+  }
+  function draw(c, list) {
+    if (collection !== list) {
+      tiles.clear();
+      cursor = 0;
+      collection = list;
+    }
+    while (cursor < list.length && time - list[cursor].start >= settleAt) change(list[cursor++], false);
+    for (const tile of tiles.values()) {
+      const { x, y } = tile;
+      if (
+        x + side < camera.x - viewW / 2 ||
+        x > camera.x + viewW / 2 ||
+        y + side < camera.y - viewH / 2 ||
+        y > camera.y + viewH / 2
+      )
+        continue;
+      if (tile.dirty) {
+        const local = (tile.ctx ??= surface(side + 2, side + 2));
+        local.setTransform(1, 0, 0, 1, 1 - x, 1 - y);
+        local.clearRect(x - 1, y - 1, side + 2, side + 2);
+        for (const mark of tile.marks) render(local, mark);
+        tile.dirty = false;
+      }
+      c.drawImage(tile.ctx.canvas, 1, 1, side, side, x, y, side, side);
+    }
+    for (let i = cursor; i < list.length; i++) if (visible(list[i])) render(c, list[i]);
+  }
+  return { discard, draw };
+}
+const tracks = markLayer(5, drawPrint),
+  petals = markLayer(3, flower);
 function paintScene() {
   let c = ctx;
   c.setTransform(1, 0, 0, 1, 0, 0);
@@ -452,10 +439,10 @@ function paintScene() {
     dpr * (height * 0.5 - camera.y * zoom),
   );
   c.drawImage(ground, -1440, -1020, 2880, 2040);
-  for (const grass of grasses) paintGrass(c, grass);
-  for (const p of prints) if (visible(p)) drawPrint(c, p);
+  drawDoodlePaint(c, time);
+  tracks.draw(c, prints);
   for (const p of puddles) if (visible(p, 130)) drawPuddle(c, p, reduced ? 0 : time);
-  for (const f of flowers) if (visible(f)) flower(c, f);
+  petals.draw(c, flowers);
   rings = rings.filter((p) => time - p.start < 0.77);
   for (const p of rings) {
     const a = (time - p.start) / 0.77,
@@ -559,9 +546,7 @@ function restart() {
     o.color = -1;
     o.previous = -1;
   });
-  grasses.forEach((o) => {
-    o.color = -1;
-  });
+  resetDoodles();
   time = 0;
   firstStep = false;
   complete = false;

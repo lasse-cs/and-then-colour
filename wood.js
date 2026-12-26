@@ -255,15 +255,24 @@ function leavesFor(tree) {
   }
   return leaves;
 }
+// Preserve the flutter of each leaf, reusing its ink and veins.
+const leafStamps = new Map();
 function leaf(c, x, y, rot, size, tone, col) {
+  const key = col.mid + tone;
+  if (!leafStamps.has(key)) {
+    const stamp = surface(18, 32, 2);
+    stamp.translate(9, 30);
+    const d = 'M0 0 Q-11 -10 1 -27 Q13 -11 0 0';
+    fill(stamp, d, [col.mid, col.light, col.mid, col.wash][tone], 0.93);
+    stroke(stamp, d, 1.24, 0.83);
+    stroke(stamp, 'M0 -1 Q-2 -10 1 -24 M-1 -9L4 -14 M-1 -14L-4 -17', 0.96, 0.88);
+    leafStamps.set(key, stamp.canvas);
+  }
   c.save();
   c.translate(x, y);
   c.rotate(rot);
   c.scale(size, size);
-  let d = 'M0 0 Q-11 -10 1 -27 Q13 -11 0 0';
-  fill(c, d, [col.mid, col.light, col.mid, col.wash][tone], 0.93);
-  stroke(c, d, 1.24, 0.83);
-  stroke(c, 'M0 -1 Q-2 -10 1 -24 M-1 -9L4 -14 M-1 -14L-4 -17', 0.96, 0.88);
+  c.drawImage(leafStamps.get(key), -9, -30, 18, 32);
   c.restore();
 }
 function drawTree(c, tr, t, person) {
@@ -295,47 +304,5 @@ function drawTree(c, tr, t, person) {
       );
     }
   }
-  c.restore();
-}
-function tuft(c, x, y, scale, dir = 1, alpha = 0.75) {
-  c.save();
-  c.translate(x, y);
-  c.scale(scale * dir, scale);
-  c.globalAlpha *= alpha;
-  nib(c, 'M-6 0L-13 -15L-8 -11M-4 -4Q-4 -13 2 -22 M0 0Q6 -11 13 -12L7 -6 M7 1L16 -2', 1.62, 0.98);
-  stroke(c, 'M-25 2Q-16 0 -5 2T12 3 M17 2L22 2', 1.28, 0.93);
-  c.restore();
-}
-function stones(c, x, y, scale, dir) {
-  c.save();
-  c.translate(x, y);
-  c.scale(scale * dir, scale);
-  nib(
-    c,
-    'M-27 -1L-20 -11L-6 -14L6 -8L10 -1 L-5 1Z M14 -1L19 -6L25 -5L29 -1Z M-40 1Q-23 -2 -4 2T39 1',
-    1.55,
-    0.9,
-  );
-  stroke(c, 'M-25 -2L-17 -10M-20 -2L-13 -9 M-16 -3L-10 -7 M18 -2L22 -5 M-23 5L3 5', 1.1, 0.8);
-  c.restore();
-}
-function stump(c, x, y, scale) {
-  c.save();
-  c.translate(x, y);
-  c.scale(scale, scale);
-  const outside = 'M-41 0Q-26 -7 -26 -39Q-9 -49 23 -40 Q20 -8 39 -2 L15 -4L3 2 L-12 -4Z';
-  fill(c, outside, paper);
-  nib(c, outside, 2.2);
-  nib(
-    c,
-    'M-26 -39Q-11 -28 23 -40 M-29 -7L-21 -19L-21 -34 M-14 -7L-9 -29 M13 -31L17 -15 M5 -6L4 -19 M-54 3 Q-30 0 -4 4T51 1',
-    1.6,
-    0.87,
-  );
-  stroke(
-    c,
-    'M-17 -40Q-8 -34 12 -39Q4 -42 -13 -39 M-26 -19L-19 -22 M-27 -14L-22 -17 M-22 -12L-15 -16',
-    1.22,
-  );
   c.restore();
 }

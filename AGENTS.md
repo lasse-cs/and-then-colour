@@ -1,0 +1,12 @@
+# Adding a scanned doodle to and then, colour.
+
+Keep the character of the original pen strokes. The supplied scan can be a full sheet. Use the silhouette, uneven curves, gaps and a few retraced lines. Leave out the paper colour, ruling, shadow and scanner edges. The three blades of grass in `doodles.js` are the reference for line weight and simplicity. Preserve the quiet empty areas around the girl.
+
+For a small object, draw one named entry in `sketches` in `doodles.js`. Use `nib` for the main line and `stroke` for light details. Draw around the ground contact at (0, 0) with the top at negative y. Add placements to `decorative` and check `portraitDoodles` for the phone composition. Reuse the same drawing with scale and direction changes. The Pages workflow publishes the repository, so keep reference scans outside it.
+
+- Plain scenery needs only `ink(c)`. It is drawn into the ground once per layout.
+- Add `wash(c, col)` for areas that pick up paint. See `sprout`.
+- For a specific interaction, use `onStep(item, girl, time)` on that sketch. It runs on each nearby footfall, including before the girl finds paint. Keep per-copy state on `item`, use `reset(item)` for custom fields and guard one-shot events.
+- Keep static linework out of the frame loop. Use the existing drawing helpers, bounded trail caches and local step checks. The game runs as static files without a build step.
+
+Check the new drawing at gameplay scale in landscape and portrait. Walk past before and after picking up paint, switch colours and restart. For changes to rendering or many new placements, compare the same browser and viewport with the benchmark in the README.
