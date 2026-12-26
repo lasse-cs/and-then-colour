@@ -30,4 +30,4 @@ The benchmark moves the camera over an opening scene and a garden with ten bloom
 
 ## Credits
 
-The original piano track and sound effects were generated with Sound. The piano was edited for looping and the effects were trimmed, filtered and mixed for the game. Caveat SemiBold is distributed under the SIL Open Font License in `assets/Caveat-LICENSE.txt`.
+Both piano tracks and the sound effects were generated with Sound. The piano loops switch from Snowlight to Bloom when all ten trees have leaves and the effects were trimmed, filtered and mixed for the game. Caveat SemiBold is distributed under the SIL Open Font License in `assets/Caveat-LICENSE.txt`.

@@ -1,7 +1,8 @@
 'use strict';
-// Decoding the two tracks once allows immediate, sample-timed effects and
+// Decoding the audio once allows immediate, sample-timed effects and
 // uninterrupted looping, including when the game runs offline.
 let audioCtx, master, musicLevel, effectLevel, piano, foley;
+const scores = {};
 let unlocked = false,
   muted = false,
   soundTimer;
@@ -47,14 +48,31 @@ async function loadSounds() {
     return audioCtx.decodeAudioData(await response.arrayBuffer());
   }
   const effects = decode('contact').then((buffer) => (foley = buffer));
-  const music = decode('score').then((buffer) => {
-    piano = audioCtx.createBufferSource();
-    piano.buffer = buffer;
-    piano.loop = true;
-    piano.connect(musicLevel);
-    piano.start();
+  const music = ['score', 'bloomScore'].map(async (id) => {
+    scores[id] = await decode(id);
+    updateMusic();
   });
-  await Promise.all([music, effects]);
+  await Promise.all([...music, effects]);
+}
+
+// Use the current garden state even if decoding finishes after a restart.
+function updateMusic() {
+  const buffer = complete ? scores.bloomScore ?? scores.score : scores.score;
+  if (!buffer || piano?.source.buffer === buffer) return;
+  const now = audioCtx.currentTime;
+  const source = audioCtx.createBufferSource();
+  const level = audioCtx.createGain();
+  source.buffer = buffer;
+  source.loop = true;
+  source.connect(level).connect(musicLevel);
+  if (piano) {
+    piano.level.gain.setTargetAtTime(0, now, 0.42);
+    piano.source.stop(now + 3);
+    level.gain.setValueAtTime(0, now);
+    level.gain.setTargetAtTime(1, now, 0.65);
+  }
+  source.start(now);
+  piano = { source, level };
 }
 function enableAudio() {
   if (quiet || paused || document.hidden) return;

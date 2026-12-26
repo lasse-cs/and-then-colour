@@ -240,6 +240,7 @@ function bloom(tree, id) {
     const count = inBloom();
     if (count === woods.length) {
       complete = true;
+      updateMusic();
       player.coatColors.push(id);
       announce('Every tree is in bloom!', 6);
       for (let i = 0; i < 6; i++) scatter(tree.x - 150 + i * 60, tree.y - 180, i % 3, 12);
@@ -637,6 +638,7 @@ function restart() {
   time = 0;
   firstStep = false;
   complete = false;
+  updateMusic();
   hintAt = 0;
   resize();
   prints = [];
