@@ -124,6 +124,33 @@ const treesInPen = [
       [129, -178],
     ],
   },
+  {
+    // Feather tree. Each frond follows a quadratic curve from a fork to its tip.
+    bark: 'M-46 3 Q-5 -4 -7 -80 Q-7 -129 -59 -165 Q-73 -176 -92 -191 Q-130 -190 -151 -213 Q-128 -196 -97 -196 Q-113 -215 -110 -246 Q-108 -207 -77 -187 Q-57 -170 -39 -166 Q-61 -202 -56 -244 Q-54 -188 -7 -152 Q8 -194 -9 -236 Q-22 -276 6 -314 Q-16 -274 -2 -240 Q11 -214 9 -183 Q46 -215 58 -269 Q57 -224 24 -191 Q8 -171 5 -135 Q33 -155 69 -164 Q92 -174 90 -223 Q100 -191 82 -166 Q125 -178 151 -211 Q131 -173 79 -161 Q7 -143 6 -100 Q2 -31 30 -6 L48 0 M32 -2 Q12 -3 6 -18 Q7 -4 -4 4 L-5 -13 Q-15 0 -33 2',
+    shade: 'M-37 2 Q3 -5 -7 -80 Q-5 -120 -47 -154 Q4 -120 -1 -77 Q1 -10 -37 2',
+    marks: 'M-19 -5 Q2 -26 -3 -85 M16 -15 Q5 -34 6 -73 M-7 -119 Q-16 -139 -43 -154 M10 -130 Q28 -152 59 -158 M-3 -168 Q6 -192 -5 -225',
+    hatch: 'M-12 -20L-4 -25 M-10 -26L-3 -31 M-8 -33L-2 -37 M-7 -40L-2 -44 M-6 -48L-1 -51',
+    twigs: [],
+    fronds: [
+      [-92, -193, -129, -191, -151, -213],
+      [-78, -185, -124, -152, -160, -173],
+      [-110, -239, -112, -261, -135, -274],
+      [-109, -224, -142, -226, -157, -254],
+      [-55, -236, -60, -276, -91, -296],
+      [-54, -214, -80, -224, -79, -244],
+      [-13, -255, -42, -284, -37, -321],
+      [4, -311, 14, -326, 34, -333],
+      [-4, -236, 29, -261, 32, -293],
+      [58, -263, 65, -291, 96, -304],
+      [48, -231, 83, -243, 101, -275],
+      [93, -211, 109, -230, 139, -239],
+      [76, -162, 118, -133, 158, -162],
+      [122, -182, 154, -177, 172, -194],
+      [146, -204, 155, -223, 165, -223],
+      [39, -151, 62, -169, 60, -199],
+      [-29, -159, -37, -196, -31, -217],
+    ],
+  },
 ];
 // Draw each stroke with a slightly bowed centre and let pressure fall away
 // at the ends, like the long single strokes of a ballpoint pen.
@@ -199,6 +226,9 @@ function sketchTree(index) {
     pressureLine(c, path, r, 1.54, 0.96);
     stroke(c, 'M' + (x - 1.5) + ' ' + (y + 1) + 'L' + tx + ' ' + ty, 1.04, 0.83);
   }
+  for (const [x, y, cx, cy, ex, ey] of tree.fronds || []) {
+    pressureLine(c, `M${x} ${y}Q${cx} ${cy} ${ex} ${ey}`, r, 1.6, 0.96);
+  }
   fill(c, tree.bark, paper);
   fill(c, tree.shade, ink, 0.07);
   pressureLine(c, tree.bark, r, 2.08, 0.98);
@@ -234,10 +264,34 @@ function bird(c, x, y, t, dir) {
   stroke(c, 'M-7 -7L-1 -10', 0.9, 0.9, paper);
   c.restore();
 }
+// Space paired leaflets along the pen stroke, using its tangent for their tilt.
+function featherLeaves(fronds, r) {
+  const leaves = [];
+  for (const [x, y, cx, cy, ex, ey] of fronds) {
+    const pairs = Math.max(2, Math.round(Math.hypot(ex - x, ey - y) / 18));
+    for (let i = 0; i <= pairs; i++) {
+      const t = i / pairs, u = 1 - t;
+      const angle = Math.atan2(u * (cx - x) + t * (ex - cx), u * (y - cy) + t * (cy - ey));
+      for (const side of i === pairs ? [0] : [-1, 1]) {
+        leaves.push({
+          x: u * u * x + 2 * t * u * cx + t * t * ex,
+          y: u * u * y + 2 * t * u * cy + t * t * ey,
+          rot: angle + side * (0.78 + r() * 0.32),
+          size: 0.69 - 0.23 * t + r() * 0.16,
+          delay: t * 0.44 + r() * 0.24,
+          phase: r() * tau,
+          tone: Math.floor(r() * 4),
+        });
+      }
+    }
+  }
+  return leaves;
+}
 function leavesFor(tree) {
   const shape = treesInPen[tree.type],
     r = random(tree.seed * 2343),
     leaves = [];
+  if (shape.fronds) return featherLeaves(shape.fronds, r);
   for (const [i, tip] of shape.tips.entries()) {
     const [x, y] = tip;
     const dir = x > 0 ? 1 : -1;
@@ -286,7 +340,10 @@ function drawTree(c, tr, t, person) {
   }
   c.drawImage(treeImages[tr.type], -195, -365, 390, 410);
   if (tr.type === 0) swing(c, t);
-  if (tr.bird) bird(c, tr.type === 1 ? -92 : 98, tr.type === 1 ? -191 : -193, t, tr.type === 1 ? 1 : -1);
+  if (tr.bird) {
+    if (tr.type === 2) bird(c, 98, -193, t, -1);
+    else bird(c, -92, -191, t, 1);
+  }
   if (tr.color >= 0) {
     let age = t - tr.start;
     for (const l of tr.leaves) {

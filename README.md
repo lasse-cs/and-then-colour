@@ -14,7 +14,7 @@ The reusable pen drawing and its placements live in `doodles.js`. The three-blad
 
 - `game.js` sets the map, input, camera, colour pickup, growth and game state. The opening clearing is arranged for portrait or landscape, then stays fixed once the player moves.
 - `pen.js` draws the paper, the paint pools and the ink strokes. Edit `palette` to tune the colours.
-- `wood.js` holds the tree drawings. Each tree has pen paths, a list of twigs and a list of tips where leaves grow.
+- `wood.js` holds the tree drawings. Leaves grow at twig tips or in pairs along the feather tree’s curved fronds.
 - `girl.js` draws the girl. Her boots, shadow and upper body share the same step cycle. The game leaves a print on each lift and plays the sound of the opposite foot landing.
 - `sound.js` mixes the piano loop and sound effects. The first three seconds of `assets/touch.mp3` hold six steps spaced half a second apart. The three paint dips start at 3, 4 and 5 seconds. The bloom starts at 6 seconds.
 - `index.html` and `game.css` provide the title, pause menu and controls.
