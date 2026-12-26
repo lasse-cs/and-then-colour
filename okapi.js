@@ -95,8 +95,8 @@ function okapiTarget(o, distance) {
 
 function moveOkapi(dt) {
   const o = okapi;
-  o.trust = Math.min(inBloom() / woods.length, o.trust + dt * 0.65);
-  if (complete && o.trust === 1 && !o.friendly) {
+  o.trust = Math.min(bloomCount / woods.length, o.trust + dt * 0.65);
+  if (isComplete() && o.trust === 1 && !o.friendly) {
     o.friendly = true;
     o.refuge = o.destination = null;
     o.side = o.x < player.x ? -1 : 1;

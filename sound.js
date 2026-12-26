@@ -57,7 +57,7 @@ async function loadSounds() {
 // Request the optional second loop only once, when the garden is complete.
 // Recheck completion after decoding in case the player restarted meanwhile.
 function updateMusic() {
-  if (complete && audioCtx && !bloomRequest) {
+  if (isComplete() && audioCtx && !bloomRequest) {
     bloomRequest = decodeSound('bloomScore').then((buffer) => {
       bloomScore = buffer;
       updateMusic();
@@ -65,7 +65,7 @@ function updateMusic() {
       // Keep the opening loop playing when the optional track is unavailable.
     });
   }
-  const buffer = complete && bloomScore ? bloomScore : openingScore;
+  const buffer = isComplete() && bloomScore ? bloomScore : openingScore;
   if (!buffer || piano?.source.buffer === buffer) return;
   const now = audioCtx.currentTime;
   const source = audioCtx.createBufferSource();

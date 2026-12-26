@@ -12,31 +12,17 @@ let time = 0,
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const camera = { x: 0, y: 0 },
   keys = new Set();
-const player = {
-  x: 0,
-  y: 62,
-  dir: -1,
-  back: false,
-  gait: 0,
-  phase: 0.5,
-  dx: 0,
-  dy: 1,
-  color: -1,
-  puddle: null,
-  jumpStart: null,
-  coatColors: [],
-  size: 1,
-};
+const player = { size: 1 };
 let aim = null,
   held = null,
   hintAt = 0,
   firstStep = false,
-  complete = false;
+  bloomCount = 0;
+const isComplete = () => bloomCount === woods.length;
 let prints = [],
   flowers = [],
   sparks = [],
   rings = [];
-const inBloom = () => woods.filter((o) => o.color >= 0).length;
 const limits = { x: 1030, y: 640 };
 const woods = [
   [-509, 24, 0, 0.98, 1],
@@ -54,7 +40,8 @@ const woods = [
   tr.leaves = leavesFor(tr);
   return tr;
 });
-function startOnSwing() {
+function resetCharacters() {
+  Object.assign(player, { color: -1, puddle: null, jumpStart: null, coatColors: [] });
   sitOn(woods[0]);
   resetOkapi();
   camera.leftMargin = -player.x;
@@ -115,7 +102,6 @@ function frameOpening(narrow) {
     puddles[4].x = 517;
     puddles[4].y = -523;
   }
-  startOnSwing();
   prepareGround();
 }
 function prepareGround() {
@@ -180,7 +166,7 @@ function prepareGround() {
   }
   ground = c.canvas;
 }
-function resize() {
+function resize(restarting = false) {
   width = window.innerWidth;
   height = window.innerHeight;
   dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -192,7 +178,8 @@ function resize() {
   if (!firstStep && framing !== layout) {
     layout = framing;
     frameOpening(framing === 'portrait');
-  }
+    resetCharacters();
+  } else if (restarting) resetCharacters();
   zoom =
     width < height * 1.02 ? Math.min(width / 642, height / 1050) : Math.min(width / 1380, height / 790);
   viewW = width / zoom;
@@ -237,14 +224,13 @@ function bloom(tree, id) {
   scatter(tree.x, tree.y - 20, id, 22, 1.4);
   bloomSound();
   if (first) {
-    const count = inBloom();
-    if (count === woods.length) {
-      complete = true;
+    bloomCount++;
+    if (isComplete()) {
       updateMusic();
       player.coatColors.push(id);
       announce('Every tree is in bloom!', 6);
       for (let i = 0; i < 6; i++) scatter(tree.x - 150 + i * 60, tree.y - 180, i % 3, 12);
-    } else announce(count + ' of ' + woods.length + ' trees in bloom', 2.7);
+    } else announce(bloomCount + ' of ' + woods.length + ' trees in bloom', 2.7);
   }
 }
 function getPaint(p) {
@@ -261,7 +247,7 @@ function enterPuddle(g) {
   if (g.puddle && near(g, g.puddle, 84 * g.puddle.size)) return;
   g.puddle = puddles.find((p) => near(g, p, 76 * p.size));
   if (!g.puddle) return;
-  if (!complete) {
+  if (!isComplete()) {
     if (g.color !== g.puddle.id) getPaint(g.puddle);
     return;
   }
@@ -322,9 +308,8 @@ function walk(dt) {
   if (aim) {
     dx = aim.x - g.x;
     dy = aim.y - g.y;
-    let d = Math.hypot(dx, dy);
-    remaining = d;
-    if (d < 1) {
+    remaining = Math.hypot(dx, dy);
+    if (remaining < 1) {
       if (aim.swing) sitOn(aim.swing);
       aim = null;
       dx = dy = 0;
@@ -562,7 +547,7 @@ function paintScene() {
         y,
         size * 1.5,
         size * 0.76,
-        complete ? palette[i % 3].mid : ink,
+        isComplete() ? palette[i % 3].mid : ink,
         0.17 + 0.12 * Math.sin(i + time),
         time * 0.7 + i,
       );
@@ -596,8 +581,8 @@ function pause() {
   forgetMovement();
   paused = true;
   fadeAudio();
-  el('progress').textContent = inBloom() + ' of ' + woods.length + ' trees in bloom';
-  el('note').textContent = complete
+  el('progress').textContent = bloomCount + ' of ' + woods.length + ' trees in bloom';
+  el('note').textContent = isComplete()
     ? 'Every tree is in bloom. Jump in a puddle to splash and change colour!'
     : 'Step into a puddle, then walk near a tree to bring its leaves back.';
   el('controls').textContent = matchMedia('(pointer:coarse)').matches
@@ -614,33 +599,18 @@ function resume() {
   canvas.focus({ preventScroll: true });
 }
 function restart() {
-  Object.assign(player, {
-    x: 0,
-    y: 62,
-    dir: -1,
-    back: false,
-    gait: 0,
-    phase: 0.5,
-    dx: 0,
-    dy: 1,
-    color: -1,
-    puddle: null,
-    jumpStart: null,
-    coatColors: [],
-  });
   camera.x = camera.y = 0;
   woods.forEach((o) => {
     o.color = -1;
     o.previous = -1;
   });
-  startOnSwing();
   resetDoodles();
   time = 0;
   firstStep = false;
-  complete = false;
+  bloomCount = 0;
   updateMusic();
   hintAt = 0;
-  resize();
+  resize(true);
   prints = [];
   flowers = [];
   rings = [];

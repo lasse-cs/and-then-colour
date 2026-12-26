@@ -114,7 +114,7 @@ function head(c, t, back, blink, look) {
       if (blink) stroke(c, 'M' + (x - 3) + ' 12q3 2 6 -.5', 1.75);
       else oval(c, x + look, 11.6, 2.55, 3.85);
     }
-    stroke(c, complete ? 'M-5 19Q-2 23 2 19' : 'M-4 21Q-1.4 18.6 1.6 20.6', 1.4);
+    stroke(c, isComplete() ? 'M-5 19Q-2 23 2 19' : 'M-4 21Q-1.4 18.6 1.6 20.6', 1.4);
     stroke(c, 'M-20 14L-22 17M-17 15L-18 17M14 15L13 17M17 14L16 17', 0.94, 0.56);
     c.restore();
     const bangs =
@@ -138,7 +138,9 @@ function head(c, t, back, blink, look) {
 // leaving the movement to the hem, scarf and changing weight on each foot.
 function drawCoat(c, profile, weight, g) {
   const { back, swing: seated, coatColors } = g;
-  const [base, first, second] = coatColors.map((id) => palette[id].mid);
+  const base = palette[coatColors[0]]?.mid;
+  const first = palette[coatColors[1]]?.mid;
+  const second = palette[coatColors[2]]?.mid;
   const fabric = base ?? paper;
   c.save();
   c.translate(0, -54);
