@@ -2,7 +2,7 @@
 
 ![An okapi nuzzles the girl on a swing amid colourful footprints, flowers and paint puddles.](assets/images/garden.webp)
 
-**[Play in your browser](https://lasse-cs.github.io/and-then-colour/)**
+**[Play in your browser](https://and-then-colour.lasse.co.uk/)**
 
 ## How to play
 
