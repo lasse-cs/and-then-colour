@@ -43,6 +43,7 @@ function restart() {
   resize(true);
   el('guidance').classList.remove('hide');
   el('page').classList.remove('walking');
+  el('message').textContent = '';
   el('message').classList.remove('show');
   resume();
 }

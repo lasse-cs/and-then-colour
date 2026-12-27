@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#faf9f3">
   <title>and then, colour.</title>
   <meta name="description" content="A quiet little game about a girl, an okapi, and bringing colour back to the world.">
@@ -29,7 +29,13 @@
 </head>
 <body>
   <main id="page">
-    <canvas id="world" tabindex="0" aria-label="and then, colour. Walk with WASD, arrow keys, or by clicking or tapping. Move to leave the swing. Tap a swing to sit down. Press Space nearby to sit on a swing, scatter dandelion seeds or greet the okapi. Step in paint and walk near the roots of bare trees to grow leaves. Press Escape to pause."></canvas>
+    <canvas id="world" tabindex="0" aria-label="and then, colour. Garden game" aria-describedby="instructions"></canvas>
+    <p id="instructions" hidden>
+      Walk through paint and near bare trees to grow leaves.
+      Walk with WASD, arrows, clicks or taps.
+      Press Space nearby to sit on a swing, scatter dandelion seeds or greet the okapi.
+      Move to leave a swing. Press Escape to pause and check progress or M to toggle sound.
+    </p>
     <header>
       <div class="brand">
         <h1>and then, <em>colour.</em></h1>
@@ -41,7 +47,7 @@
         </svg>
       </div>
       <nav aria-label="Game controls">
-        <button class="round" id="sound" aria-label="Mute sound" title="Mute sound (M)" aria-pressed="true">
+        <button class="round" id="sound" aria-label="Sound" aria-keyshortcuts="M" title="Mute sound (M)" aria-pressed="true">
           <svg viewBox="0 0 48 48" class="ring"><use href="#ring"/></svg>
           <svg viewBox="0 0 32 32" class="icon">
             <path d="M4.6 12.5Q8.2 12 10 12L16.5 6Q17 14 16.6 25.5L10 20L4.5 20Z" fill="currentColor"/>
@@ -49,7 +55,7 @@
             <path class="off" d="M21 12.5L28 19.5M28 12L21 20"/>
           </svg>
         </button>
-        <button class="round" id="pause" aria-label="Pause game" title="Pause (Esc)">
+        <button class="round" id="pause" aria-label="Pause game" aria-haspopup="dialog" aria-keyshortcuts="Escape P" title="Pause (Esc)">
           <svg viewBox="0 0 48 48" class="ring"><use href="#ring"/></svg>
           <svg viewBox="0 0 32 32" class="icon" fill="currentColor">
             <path d="M9.2 7Q10.3 6 13 6.8L12.8 25L9.2 25ZM19 6.6Q20.7 6 22.8 6.9L22.6 25L18.9 24.6Z"/>
@@ -71,8 +77,8 @@
       </div>
       <span id="touch-hint">Tap the ground to walk</span>
     </div>
-    <div id="message" class="guidance" aria-live="polite"></div>
-    <dialog id="menu" aria-labelledby="heading">
+    <div id="message" class="guidance" role="status" aria-atomic="true"></div>
+    <dialog id="menu" aria-labelledby="heading" aria-describedby="progress note">
       <svg class="ornament" viewBox="0 0 92 62" aria-hidden="true">
         <path d="M20 53Q11 35 39 7 Q42 27 20 50 Q24 29 37 10M30 52 Q52 17 76 24 Q53 45 30 52 Q49 32 69 26M51 51Q71 39 83 43 Q66 51 51 51 M3 55 Q33 54 89 56Q75 59 20 58M25 33L33 28 M21 41L28 38 M37 46L47 43M45 40L58 35M20 29L14 24"/>
       </svg>
@@ -91,9 +97,9 @@
         <button id="expand">Full screen</button>
       </div>
       <div id="confirm" hidden>
-        <p>Clear all your colours and start again?</p>
-        <button id="keep">Go back</button>
-        <button id="clear" class="filled">Start over</button>
+        <p id="warning">Clear all your colours and start again?</p>
+        <button id="keep" aria-describedby="warning">Go back</button>
+        <button id="clear" aria-describedby="warning" class="filled">Start over</button>
       </div>
     </dialog>
   </main>

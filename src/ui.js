@@ -1,6 +1,7 @@
 import { el, canvas } from './viewport.js';
-import { game, forgetMovement } from './state.js';
+import { game, player, forgetMovement } from './state.js';
 import { fadeAudio, enableAudio } from './sound.js';
+import { palette } from './art/palette.js';
 import { woods, isComplete } from './world/objects.js';
 
 const menu = /** @type {HTMLDialogElement} */ (el('menu'));
@@ -19,14 +20,15 @@ function hideInstructions() {
 function confirmRestart(ask) {
   el('actions').hidden = ask;
   el('confirm').hidden = !ask;
-  el(ask ? 'keep' : 'resume').focus();
+  if (menu.open) el(ask ? 'keep' : 'restart').focus();
 }
 function pause() {
   if (game.paused) return;
   forgetMovement();
   game.paused = true;
   fadeAudio();
-  el('progress').textContent = game.bloomCount + ' of ' + woods.length + ' trees in bloom';
+  const paint = player.color < 0 ? 'No paint yet' : palette[player.color].name + ' paint';
+  el('progress').textContent = `${paint}. ${game.bloomCount} of ${woods.length} trees in bloom`;
   el('note').textContent = isComplete()
     ? 'Every tree is in bloom. Jump in a puddle to splash and change colour!'
     : 'Step into a puddle, then walk near a tree to bring its leaves back.';

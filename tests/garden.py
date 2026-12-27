@@ -80,6 +80,7 @@ def exercise(browser, width, height, motion):
         stepNearDoodles({...player, x: d.x, y: d.y}, game.time);
         check(d.color === pool.id && player.jumpStart === null, 'paint pickup');
       }
+      check(el('message').textContent === 'Blue paint', 'announce changed paint');
       woods.forEach(tree => bloom(tree, 0));
       bloom(woods[0], 1);
       check(isComplete() && player.coatColors.join() === '0', 'one completion');
@@ -136,12 +137,34 @@ def exercise(browser, width, height, motion):
     page.wait_for_function('view.width === innerWidth')
     assert page.evaluate('view.sheet === originalPaper')
     assert page.evaluate('openingSwing.x') == opening
-    page.evaluate('restart()')
+    page.keyboard.press('Escape')
+    assert 'paint' in page.locator('#progress').inner_text()
+    page.locator('#restart').click()
+    page.locator('#clear').click()
+    assert page.get_by_role('status').text_content() == ''
     page.wait_for_function('piano === openingScore && !piano.audio.paused')
     assert page.evaluate('openingSwing.x') != opening
     assert page.evaluate('''player.swing === openingSwing && !game.bloomCount && !player.coatColors.length
         && !game.prints.length && !game.flowers.length && !okapi.friendly && !paintedDoodles.size && !game.rings.length
         && dandelions.every(d => d.released === -Infinity)''')
+    page.keyboard.press('Tab')
+    sound = page.get_by_role('button', name='Sound', exact=True)
+    assert sound.evaluate("button => button === document.activeElement")
+    page.keyboard.press('Space')
+    assert sound.get_attribute('aria-pressed') == 'false'
+    page.keyboard.press('Space')
+    assert sound.get_attribute('aria-pressed') == 'true'
+    page.keyboard.press('Tab')
+    page.keyboard.press('Enter')
+    assert page.evaluate("document.activeElement === el('resume')")
+    assert 'No paint yet' in page.locator('#progress').inner_text()
+    page.keyboard.press('Tab')
+    page.keyboard.press('Enter')
+    assert page.evaluate("document.activeElement === el('keep')")
+    page.keyboard.press('Escape')
+    assert page.evaluate("document.activeElement === el('restart')")
+    page.keyboard.press('Escape')
+    assert page.evaluate("document.activeElement === el('world')")
     assert not errors, errors
     page.close()
 

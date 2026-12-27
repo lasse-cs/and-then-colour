@@ -8,7 +8,7 @@
 
 - **Walk** with WASD or the arrow keys. You can also click or tap the ground, or hold and drag to steer.
 - **Press Space** to interact with the nearest swing, dandelion or okapi within reach. You can also click or tap them. Move to leave a swing.
-- **Pause** with Esc or P. Press M to mute, or adjust music and sound effects separately in the pause menu.
+- **Pause** with Esc or P. Press M to mute, or adjust music and sound effects separately in the pause menu. The menu also shows your paint colour and how many trees are in bloom.
 
 ## Credits
 

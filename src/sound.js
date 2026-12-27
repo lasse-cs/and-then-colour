@@ -37,7 +37,6 @@ function applyLevels() {
   const silent = muted || sliders.every((s) => s.value === '0');
   b.setAttribute('aria-pressed', String(!silent));
   b.title = (silent ? 'Enable' : 'Mute') + ' sound (M)';
-  b.setAttribute('aria-label', (silent ? 'Enable' : 'Mute') + ' sound');
   if (audioCtx) {
     musicLevel.gain.value = +sliders[0].value / 100;
     effectLevel.gain.value = +sliders[1].value / 100;

@@ -35,10 +35,9 @@ main,
   inset: 0;
   width: 100%;
   height: 100%;
-  touch-action: none;
 }
 #world {
-  outline: none;
+  touch-action: pinch-zoom;
   cursor: crosshair;
 }
 header {
@@ -106,6 +105,12 @@ button {
   padding: 0;
   touch-action: manipulation;
 }
+#world:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -5px;
+  box-shadow: inset 0 0 0 6px var(--paper);
+}
+input:focus-visible,
 button:focus-visible {
   outline: 2px dashed var(--ink);
   outline-offset: 4px;
@@ -233,6 +238,8 @@ dialog {
   padding: 30px 34px 28px;
   color: var(--ink);
   background: #fcfbf6;
+  overflow: auto;
+  max-height: 94dvh;
   max-width: min(395px, 89vw);
   box-shadow:
     3px 4px 0 -2px var(--paper),
@@ -356,6 +363,7 @@ dialog .filled:hover {
 }
 #levels input {
   width: 64%;
+  min-width: 0;
   height: 24px;
   margin: 0;
   accent-color: var(--ink);
@@ -386,7 +394,8 @@ dialog .filled:hover {
   #levels {
     width: 100%;
     display: flex;
-    gap: 1.4em;
+    flex-wrap: wrap;
+    gap: 0.4em 1.4em;
     align-items: center;
     justify-content: center;
     margin: 0.36em 0;

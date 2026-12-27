@@ -1,3 +1,4 @@
+import { palette } from '../art/palette.js';
 import { reduced } from '../viewport.js';
 import { tau, near } from '../math.js';
 import { game, player } from '../state.js';
@@ -52,7 +53,8 @@ function getPaint(p) {
   game.rings.push({ x: p.x, y: p.y, start: game.time, id: p.id });
   scatter(player.x, player.y, p.id, 23);
   dipSound();
-  if (first) announce('Take the colour to a tree', 5);
+  const paint = palette[p.id].name + ' paint';
+  announce(first ? paint + '. Take it to a tree' : paint, first ? 5 : 3);
 }
 function enterPuddle(g) {
   // Leave a small margin so steering along the rim can't trigger repeated hops.
@@ -63,6 +65,7 @@ function enterPuddle(g) {
     if (g.color !== g.puddle.id) getPaint(g.puddle);
     return;
   }
+  if (g.color !== g.puddle.id) announce(palette[g.puddle.id].name + ' paint');
   g.color = g.puddle.id;
   g.jumpStart = game.time;
 }
