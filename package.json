@@ -7,9 +7,11 @@
     "eslint": "^10.17.0",
     "globals": "^16.5.0",
     "prettier": "^3.10.3",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vite": "^8.4.6"
   },
   "scripts": {
-    "check": "eslint . && prettier --check src tests/*.js eslint.config.js package.json && tsc && node --test tests/*.test.js"
+    "build": "node build.js",
+    "check": "eslint . && prettier --check src tests/*.js build.js eslint.config.js package.json && tsc && node --test tests/*.test.js"
   }
 }

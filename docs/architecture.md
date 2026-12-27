@@ -55,7 +55,7 @@ changes the viewport while preserving the map under existing trails.
 Run the [development checks](../README.md#development). ESLint, Prettier, TypeScript
 with checkJs and Node tests run under `npm run check`. Add JSDoc for new data
 contracts. The Playwright adapter in `tests/modules.py` exposes selected exports
-only inside test pages. Pages stages just the HTML, CSS, src and assets directories.
+only inside test pages. Pages publishes the Vite build in `_site/`, checked separately by `tests/production.py`.
 
 For artwork or layout changes, check the opening in landscape, square and
 portrait windows at gameplay scale. Walk through paint, colour a tree, release

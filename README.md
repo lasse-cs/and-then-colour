@@ -18,7 +18,7 @@ The piano tracks and sound effects were generated with Sound. Caveat SemiBold is
 
 Run `python3 -m http.server 3000` from the repository root and open
 [localhost:3000](http://localhost:3000/). The browser loads native modules over HTTP.
-There is no build step.
+Only the GitHub Pages deployment needs a build (`npm run build`).
 
 Use Node 24 for development checks. With the server running, run these commands
 in another terminal, preferably in a Python virtual environment.

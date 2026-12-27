@@ -23,14 +23,17 @@ jobs:
       - run: |
           pip install -r tests/requirements.txt
           python -m playwright install --with-deps chromium
-      - name: Stage only game files and test the published layout
+      - name: Test native modules
         run: |
-          mkdir _site
-          cp -r index.html game.css src assets _site/
-          cp favicon.ico apple-touch-icon.png _site/
-          python -m http.server 3000 --directory _site &
+          python -m http.server 3000 &
           curl --retry 5 --retry-connrefused -fsS http://localhost:3000/ >/dev/null
           python tests/garden.py
+      - name: Build and test the Pages artifact
+        run: |
+          npm run build
+          python -m http.server 3001 --directory _site &
+          curl --retry 5 --retry-connrefused -fsS http://localhost:3001/ >/dev/null
+          python tests/production.py
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
