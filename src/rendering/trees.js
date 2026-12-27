@@ -2,7 +2,7 @@ import { stroke, surface, fill, nib, oval } from './pen.js';
 import { treesInPen } from '../art/trees.js';
 import { random, tau, clamp } from '../math.js';
 import { paper, ink, palette } from '../art/palette.js';
-import { reduced, view } from '../viewport.js';
+import { artworkScale, reduced, view } from '../viewport.js';
 import { drawSeatedGirl } from '../art/girl.js';
 import { camera } from '../state.js';
 
@@ -56,7 +56,7 @@ function pressureLine(c, source, r, width, opacity) {
 }
 function sketchTree(index) {
   const tree = treesInPen[index],
-    c = surface(390, 410, 2);
+    c = surface(390, 410, artworkScale);
   const r = random(index + 12);
   c.translate(195, 365);
 

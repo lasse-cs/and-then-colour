@@ -1,3 +1,4 @@
+import { artworkScale } from '../viewport.js';
 import { tau, random } from '../math.js';
 import { palette } from '../art/palette.js';
 import { surface, fill, haze, oval, stroke } from './pen.js';
@@ -28,7 +29,7 @@ function splodge(r, wx, hy, variance, points = 15) {
 function paintPool(id) {
   const col = palette[id],
     r = random(1132 + id * 173),
-    c = surface(264, 136, 2);
+    c = surface(264, 136, artworkScale);
   c.translate(132, 68);
   c.rotate([-0.03, 0.04, -0.06][id]);
   const outline = splodge(r, 77, 30, 0.6, 18);

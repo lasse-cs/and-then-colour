@@ -4,10 +4,9 @@ import { game } from './state.js';
 
 let quiet = false;
 const CROSSFADE = { fadeOut: 0.42, fadeIn: 0.65, stopAfter: 3 };
-// Decoding the audio once allows immediate, sample-timed effects and
-// uninterrupted looping, including when the game runs offline.
+// Only the short effects need sample-accurate offsets. Stream the long loops.
 let audioCtx, master, musicLevel, effectLevel, piano, foley;
-let openingScore, bloomScore, bloomRequest;
+let openingScore, bloomScore, requestedTrack;
 let unlocked = false,
   muted = false,
   soundTimer;
@@ -50,44 +49,57 @@ async function decodeSound(id) {
   if (!response.ok) throw Error('Audio unavailable');
   return audioCtx.decodeAudioData(await response.arrayBuffer());
 }
-async function loadSounds() {
-  const effects = decodeSound('contact').then((buffer) => (foley = buffer));
-  const music = decodeSound('score').then((buffer) => {
-    openingScore = buffer;
-    updateMusic();
-  });
-  await Promise.all([music, effects]);
+function musicTrack(id) {
+  const audio = /** @type {HTMLAudioElement} */ (el(id));
+  audio.loop = true;
+  const level = audioCtx.createGain();
+  level.gain.value = 0;
+  audioCtx.createMediaElementSource(audio).connect(level).connect(musicLevel);
+  return { audio, level, stopTimer: 0 };
 }
 
-// Request the optional second loop only once, when the garden is complete.
-// Recheck completion after decoding in case the player restarted meanwhile.
+function pauseMusic() {
+  openingScore?.audio.pause();
+  bloomScore?.audio.pause();
+}
+
+// Leave the current track playing until its replacement actually starts.
+// A missing optional track or a browser playback restriction must not silence it.
 function updateMusic() {
-  if (isComplete() && audioCtx && !bloomRequest) {
-    bloomRequest = decodeSound('bloomScore')
-      .then((buffer) => {
-        bloomScore = buffer;
-        updateMusic();
-      })
-      .catch(() => {
-        // Keep the opening loop playing when the optional track is unavailable.
-      });
+  if (!openingScore || quiet || game.paused || document.hidden) return;
+  if (isComplete()) bloomScore ??= musicTrack('bloomScore');
+  const next = isComplete() && !bloomScore.audio.error ? bloomScore : openingScore;
+  playTrack(next);
+}
+
+async function playTrack(next) {
+  if (requestedTrack === next && !next.audio.paused) return;
+  requestedTrack = next;
+  clearTimeout(next.stopTimer);
+  try {
+    await next.audio.play();
+  } catch (error) {
+    if (requestedTrack !== next || error.name === 'AbortError') return;
+    if (next === openingScore) el('audioHelp').hidden = false;
+    else if (!quiet && !game.paused && !document.hidden) playTrack(openingScore);
+    return;
   }
-  const buffer = isComplete() && bloomScore ? bloomScore : openingScore;
-  if (!buffer || piano?.source.buffer === buffer) return;
+  if (quiet || game.paused || document.hidden || requestedTrack !== next) {
+    next.audio.pause();
+    return;
+  }
+  if (next === piano) return;
   const now = audioCtx.currentTime;
-  const source = audioCtx.createBufferSource();
-  const level = audioCtx.createGain();
-  source.buffer = buffer;
-  source.loop = true;
-  source.connect(level).connect(musicLevel);
-  if (piano) {
-    piano.level.gain.setTargetAtTime(0, now, CROSSFADE.fadeOut);
-    piano.source.stop(now + CROSSFADE.stopAfter);
-    level.gain.setValueAtTime(0, now);
-    level.gain.setTargetAtTime(1, now, CROSSFADE.fadeIn);
-  }
-  source.start(now);
-  piano = { source, level };
+  const previous = piano;
+  if (previous) {
+    previous.level.gain.setTargetAtTime(0, now, CROSSFADE.fadeOut);
+    previous.stopTimer = window.setTimeout(() => {
+      previous.audio.pause();
+      previous.audio.currentTime = 0;
+    }, CROSSFADE.stopAfter * 1000);
+    next.level.gain.setTargetAtTime(1, now, CROSSFADE.fadeIn);
+  } else next.level.gain.value = 1;
+  piano = next;
 }
 function enableAudio() {
   if (quiet || game.paused || document.hidden) return;
@@ -108,11 +120,15 @@ function enableAudio() {
     effectLevel.gain.value = +sliders[1].value / 100;
     musicLevel.connect(master);
     effectLevel.connect(master);
-    loadSounds().catch(() => {
-      el('audioHelp').hidden = false;
-    });
+    decodeSound('contact')
+      .then((buffer) => (foley = buffer))
+      .catch(() => {
+        el('audioHelp').hidden = false;
+      });
+    openingScore = musicTrack('score');
   }
   if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+  updateMusic();
   master.gain.setTargetAtTime(1, audioCtx.currentTime, 0.066);
 }
 function fadeAudio() {
@@ -120,7 +136,10 @@ function fadeAudio() {
   clearTimeout(soundTimer);
   master.gain.setTargetAtTime(0, audioCtx.currentTime, 0.014);
   soundTimer = setTimeout(() => {
-    if (quiet || game.paused || document.hidden) audioCtx.suspend().catch(() => {});
+    if (quiet || game.paused || document.hidden) {
+      pauseMusic();
+      audioCtx.suspend().catch(() => {});
+    }
   }, 105);
 }
 function toggleSound() {
@@ -170,7 +189,7 @@ export {
   openingScore,
   foley,
   piano,
-  bloomRequest,
+  bloomScore,
   toggleSound,
   enableAudio,
   fadeAudio,

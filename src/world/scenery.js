@@ -4,20 +4,21 @@ import { visible } from '../viewport.js';
 import { palette } from '../art/palette.js';
 
 const dandelions = [];
-// Static ink goes straight onto the existing paper layer. Only sketches
-// with a wash or a step response need an instance after the layer is built.
+// Register gameplay objects once, independently of the lifetime of their ink tiles.
 const doodleCells = new Map();
 const paintedDoodles = new Set();
 const cellSize = 160;
 const cellOf = (value) => Math.floor(value / cellSize);
 
-function placeDoodle(c, x, y, size, name, dir = 1, opacity) {
+function placeDoodle(addInk, x, y, size, name, dir = 1, opacity) {
   const sketch = sketches[name];
-  c.save();
-  c.translate(x, y);
-  c.scale(size * dir, size);
-  sketch.ink(c, opacity);
-  c.restore();
+  addInk(x, y, 150 * size, (c) => {
+    c.save();
+    c.translate(x, y);
+    c.scale(size * dir, size);
+    sketch.ink(c, opacity);
+    c.restore();
+  });
   if (!sketch.wash && !sketch.onStep) return;
   const key = cellOf(x) + ',' + cellOf(y);
   if (!doodleCells.has(key)) doodleCells.set(key, []);

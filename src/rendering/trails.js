@@ -1,9 +1,9 @@
 import { palette, paper } from '../art/palette.js';
-import { game, camera } from '../state.js';
+import { game } from '../state.js';
 import { clamp, tau } from '../math.js';
 import { haze, fill, oval, stroke, surface } from './pen.js';
 import { leaf } from './trees.js';
-import { view, visible } from '../viewport.js';
+import { tileDistance, visible } from '../viewport.js';
 
 // Trail caps bound memory. Cache only after the last animated frame.
 const TRAILS = { prints: 1700, flowers: 650, tileSize: 256, printSeconds: 5, flowerSeconds: 3 };
@@ -83,13 +83,15 @@ function markLayer(settleAt, render) {
     while (cursor < list.length && game.time - list[cursor].start >= settleAt) change(list[cursor++], false);
     for (const tile of tiles.values()) {
       const { x, y } = tile;
-      if (
-        x + side < camera.x - view.viewW / 2 ||
-        x > camera.x + view.viewW / 2 ||
-        y + side < camera.y - view.viewH / 2 ||
-        y > camera.y + view.viewH / 2
-      )
+      const distance = tileDistance(x, y, side);
+      if (distance > 0) {
+        if (tile.ctx && distance > side * 1.5) {
+          tile.ctx.canvas.width = 0;
+          tile.ctx = null;
+          tile.dirty = true;
+        }
         continue;
+      }
       if (tile.dirty) {
         const local = (tile.ctx ??= surface(side + 2, side + 2));
         local.setTransform(1, 0, 0, 1, 1 - x, 1 - y);

@@ -19,7 +19,15 @@ A pause stops simulation time. The browser can still request a repaint on resize
 
 Put transient session fields in `createGameState()`. Restart copies the defaults
 onto the shared game object. Fresh trail arrays invalidate the tile caches on
-their next draw. Keep canvas resources and decoded audio outside that reset.
+their next draw. Keep canvas resources and audio outside that reset. Music streams
+through the two HTML audio elements into Web Audio. Only the short effects track
+is decoded into a buffer for precise timing.
+
+Layout registers static ink once with `addGroundInk` in `src/rendering/ground.js`.
+The radius must cover the entire drawing. Resolve random choices before
+registration so the same stroke looks identical across tiles and on revisits.
+Ground and trail tiles release distant bitmaps while keeping their drawing
+instructions. The paper pattern stays fixed in screen space across resizes.
 
 Characters, trees and doodles retain their own identities. Initialise new
 per-object fields in their reset functions too. Test the second playthrough.

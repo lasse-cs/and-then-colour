@@ -3,7 +3,7 @@ import { palette, paper, ink } from '../art/palette.js';
 import { clamp, tau } from '../math.js';
 import { oval, stroke } from './pen.js';
 import { camera, game, player } from '../state.js';
-import { GROUND } from '../world/garden.js';
+import { drawGround } from './ground.js';
 import { drawDoodlePaint } from '../world/scenery.js';
 import { drawHooves, drawOkapi } from '../art/okapi.js';
 import { tracks, petals } from './trails.js';
@@ -39,7 +39,8 @@ function drawSplash(c, ring, age) {
 function paintScene() {
   let c = ctx;
   c.setTransform(1, 0, 0, 1, 0, 0);
-  c.drawImage(view.sheet, 0, 0);
+  c.fillStyle = view.sheet;
+  c.fillRect(0, 0, c.canvas.width, c.canvas.height);
   c.setTransform(
     view.dpr * view.zoom,
     0,
@@ -48,13 +49,14 @@ function paintScene() {
     view.dpr * (view.width * 0.5 - camera.x * view.zoom),
     view.dpr * (view.height * 0.5 - camera.y * view.zoom),
   );
-  c.drawImage(view.ground, -GROUND.width / 2, -GROUND.height / 2, GROUND.width, GROUND.height);
+  drawGround(c);
   drawDoodlePaint(c, game.time);
   drawHooves(c);
   tracks.draw(c, game.prints);
   for (const p of puddles) if (visible(p, 130)) drawPuddle(c, p, reduced ? 0 : game.time);
   petals.draw(c, game.flowers);
   for (const p of game.rings) {
+    if (!visible(p, 130)) continue;
     const a = (game.time - p.start) / PUDDLE.rippleSeconds,
       r = p.splash ? 9 + a * 63 : 30 + a * 76,
       b = new Path2D();
@@ -62,7 +64,7 @@ function paintScene() {
     stroke(c, b, 2.8, 1 - a, '#ffffff');
     if (p.splash) drawSplash(c, p, game.time - p.start);
   }
-  if (game.aim) {
+  if (game.aim && visible(game.aim, 16)) {
     const cursor = new Path2D();
     cursor.ellipse(game.aim.x, game.aim.y, 11, 5.5, 0, 0, tau);
     stroke(c, cursor, 1.6, 0.68);
@@ -85,6 +87,7 @@ function paintScene() {
       alpha = 1 - age / p.life;
     let x = p.x + age * p.vx,
       y = p.y + age * p.vy + 156 * age * age;
+    if (!visible({ x, y }, 24)) continue;
     if (p.star) sparkle(c, x, y, p.sz * alpha * 1.8, palette[p.id].mid, alpha);
     else oval(c, x, y, p.sz * alpha, p.sz * alpha, palette[p.id].mid, alpha);
   }

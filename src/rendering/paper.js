@@ -1,7 +1,11 @@
 import { surface, oval, haze } from './pen.js';
 import { random, tau } from '../math.js';
 
-function makePaper(width, height) {
+// One small tile in device pixels survives rotation and browser toolbar changes.
+const PAPER_SIZE = 512;
+function makePaper(ctx) {
+  const width = PAPER_SIZE,
+    height = PAPER_SIZE;
   let c = surface(width, height),
     g = c.createImageData(width, height),
     r = random(83455);
@@ -20,7 +24,7 @@ function makePaper(width, height) {
   }
   for (let i = 0; i < (width * height) / 22000; i++)
     haze(c, width * r(), height * r(), 180, 170, 0.046, r() > 0.46 ? '#ffffff' : '#c1b496');
-  return c.canvas;
+  return ctx.createPattern(c.canvas, 'repeat');
 }
 
 export { makePaper };

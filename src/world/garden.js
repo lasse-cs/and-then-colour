@@ -1,5 +1,5 @@
 const limits = { x: 1030, y: 640 };
-const GROUND = { width: 2880, height: 2040, scale: 1.28, seed: 8248 };
+const GROUND = { seed: 8248 };
 /**
  * @typedef {{x:number, y:number, size:number}} Position
  * @typedef {Position & {key:string, portrait?:Partial<Position>, square?:Partial<Position>}} Placement

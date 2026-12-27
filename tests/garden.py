@@ -13,7 +13,9 @@ def exercise(browser, width, height, motion):
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     # Exercise the missing-track fallback even if the optional file is installed.
-    page.route('**/bloom.mp3', lambda route: route.fulfill(status=404))
+    missing_track = width > height
+    if missing_track:
+        page.route('**/bloom.mp3', lambda route: route.fulfill(status=404))
     load_game(page, url)
     page.wait_for_function('game.time > 0')
     assert page.evaluate('player.swing === openingSwing')
@@ -51,12 +53,22 @@ def exercise(browser, width, height, motion):
         page.keyboard.press('Space')
     assert page.evaluate('okapi.greeting >= 0')
     page.evaluate('resetOkapi(); dandelions[0].released = -Infinity')
-    page.wait_for_function('openingScore && foley')
+    page.wait_for_function('piano === openingScore && foley && !piano.audio.paused')
     page.evaluate("""() => {
       // Advance the clock manually so a slow frame cannot skip a landing.
       game.paused = true;
       const check = (ok, label) => { if (!ok) throw Error(label); };
       const d = dandelions[0];
+      const start = {...camera};
+      paintScene();
+      const original = el('world').toDataURL();
+      camera.x = 1030;
+      camera.y = 640;
+      paintScene();
+      Object.assign(camera, start);
+      paintScene();
+      check(el('world').toDataURL() === original, 'revisited ground');
+      check(dandelions[0] === d, 'preserved doodle state');
       Object.assign(player, {x: d.x, y: d.y});
       stepNearDoodles(player, game.time);
       check(d.color === -1, 'unpainted step');
@@ -107,13 +119,25 @@ def exercise(browser, width, height, motion):
         Math.random = random;
       }
     }""")
-    page.evaluate('bloomRequest')
-    assert page.evaluate('piano.source.buffer === openingScore && el("audioHelp").hidden')
+    page.evaluate('game.paused = false')
+    page.keyboard.press('ArrowRight')
+    if missing_track:
+        page.wait_for_function('bloomScore && bloomScore.audio.error')
+        assert page.evaluate('piano === openingScore && !piano.audio.paused && el("audioHelp").hidden')
+    else:
+        page.wait_for_function('piano === bloomScore && piano.audio.currentTime > 0')
+    page.keyboard.press('m')
+    page.wait_for_function('piano.audio.paused')
+    page.keyboard.press('m')
+    page.wait_for_function('!piano.audio.paused')
+    page.evaluate('window.originalPaper = view.sheet')
     opening = page.evaluate('openingSwing.x')
     page.set_viewport_size(dict(width=height, height=width))
     page.wait_for_function('view.width === innerWidth')
+    assert page.evaluate('view.sheet === originalPaper')
     assert page.evaluate('openingSwing.x') == opening
     page.evaluate('restart()')
+    page.wait_for_function('piano === openingScore && !piano.audio.paused')
     assert page.evaluate('openingSwing.x') != opening
     assert page.evaluate('''player.swing === openingSwing && !game.bloomCount && !player.coatColors.length
         && !game.prints.length && !game.flowers.length && !okapi.friendly && !paintedDoodles.size && !game.rings.length

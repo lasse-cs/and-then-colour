@@ -10,7 +10,7 @@ def load_game(page, url):
         'gameplay/effects': 'expireEffects',
         'world/objects': 'woods puddles openingSwing isComplete',
         viewport: 'view reduced el',
-        sound: 'openingScore foley piano bloomRequest',
+        sound: 'openingScore foley piano bloomScore',
         'gameplay/motion': 'jumpDuration',
         'world/scenery': 'dandelions stepNearDoodles paintedDoodles placeDoodle',
         'art/doodles': 'releaseSeeds',
