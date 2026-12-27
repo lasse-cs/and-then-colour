@@ -31,9 +31,8 @@ function pause() {
     ? 'Every tree is in bloom. Jump in a puddle to splash and change colour!'
     : 'Step into a puddle, then walk near a tree to bring its leaves back.';
   el('controls').textContent = matchMedia('(pointer:coarse)').matches
-    ? 'Tap to walk, or hold and drag to steer.'
-    : 'Use WASD, the arrow keys, or click to walk.';
-  el('controls').textContent += ' Tap a swing to sit down.';
+    ? 'Tap to walk, or hold and drag to steer. Tap a swing to sit down.'
+    : 'Use WASD, arrows or click to walk. Press Space near a swing, dandelion or the okapi to interact.';
   confirmRestart(false);
   menu.showModal();
 }

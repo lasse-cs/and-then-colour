@@ -1,15 +1,17 @@
-import { game, camera, keys, forgetMovement } from './state.js';
+import { game, player, camera, keys, forgetMovement } from './state.js';
 import { clamp } from './math.js';
 import { view, el, canvas } from './viewport.js';
 import { limits } from './world/garden.js';
 import { okapi, greetOkapi } from './gameplay/okapi.js';
 import { dandelions } from './world/scenery.js';
-import { releaseSeeds } from './art/doodles.js';
+import { canReleaseSeeds, releaseSeeds } from './art/doodles.js';
 import { woods } from './world/objects.js';
 import { swingGround, swingOffset } from './rendering/trees.js';
 import { toggleSound, enableAudio, fadeAudio, unlocked } from './sound.js';
 import { resume, pause } from './ui.js';
 
+// World units from the player's feet, including the friendly okapi's usual 122-unit gap.
+const INTERACTION_RADIUS = 150;
 const HOLD_SECONDS = 0.22;
 function aimAt(e, snap = true) {
   game.aim = {
@@ -55,6 +57,35 @@ function aimAt(e, snap = true) {
     if (tree) game.aim = { x: tree.x, y: tree.y + 32 };
   }
 }
+function interactNearby() {
+  let closestSquared = INTERACTION_RADIUS ** 2;
+  /** @type {(() => void) | undefined} */
+  let action;
+  function consider(point, interact) {
+    const distanceSquared = (player.x - point.x) ** 2 + (player.y - point.y) ** 2;
+    if (distanceSquared <= closestSquared) {
+      closestSquared = distanceSquared;
+      action = interact;
+    }
+  }
+
+  for (const tree of woods) {
+    if (tree.type !== 0 || tree === player.swing) continue;
+    const ground = swingGround(tree);
+    consider(ground, () => {
+      game.aim = { ...ground, swing: tree };
+    });
+  }
+  for (const d of dandelions) {
+    if (canReleaseSeeds(d, game.time)) consider(d, () => releaseSeeds(d, game.time));
+  }
+  consider(okapi, greetOkapi);
+  if (action) {
+    forgetMovement();
+    action();
+  }
+}
+
 function bindInput() {
   window.addEventListener('keydown', (e) => {
     if (e.metaKey || e.altKey || e.ctrlKey) return;
@@ -65,6 +96,14 @@ function bindInput() {
     }
     if (game.paused) {
       if (k === 'p' && !e.repeat && el('confirm').hidden) resume();
+      return;
+    }
+    if (k === ' ' && (e.target === canvas || e.target === document.body)) {
+      e.preventDefault();
+      if (!e.repeat) {
+        enableAudio();
+        interactNearby();
+      }
       return;
     }
     if ((k === 'escape' || k === 'p') && !e.repeat) {
@@ -112,4 +151,4 @@ function bindInput() {
   });
 }
 
-export { bindInput, HOLD_SECONDS, aimAt };
+export { bindInput, INTERACTION_RADIUS, HOLD_SECONDS, aimAt };

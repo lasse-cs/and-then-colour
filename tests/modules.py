@@ -6,6 +6,7 @@ def load_game(page, url):
     page.evaluate("""async () => {
       const bindings = {
         state: 'game player camera',
+        input: 'INTERACTION_RADIUS',
         'gameplay/effects': 'expireEffects',
         'world/objects': 'woods puddles openingSwing isComplete',
         viewport: 'view reduced el',
@@ -14,7 +15,7 @@ def load_game(page, url):
         'world/scenery': 'dandelions stepNearDoodles paintedDoodles placeDoodle',
         'art/doodles': 'releaseSeeds',
         'gameplay/paint': 'enterPuddle bloom PUDDLE step',
-        'gameplay/okapi': 'okapi moveOkapi',
+        'gameplay/okapi': 'okapi moveOkapi resetOkapi',
         'gameplay/player': 'walk',
         'rendering/scene': 'paintScene',
         'rendering/trails': 'TRAILS',

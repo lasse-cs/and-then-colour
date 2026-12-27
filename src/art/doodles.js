@@ -66,8 +66,11 @@ for (let i = 0; i < 12; i++) {
 }
 
 const seedDuration = 3.2;
+function canReleaseSeeds(d, t) {
+  return !reduced && t - d.released >= seedDuration;
+}
 function releaseSeeds(d, t) {
-  if (!reduced && t - d.released >= seedDuration) d.released = t;
+  if (canReleaseSeeds(d, t)) d.released = t;
 }
 
 function drawSeeds(c, d, t) {
@@ -223,4 +226,4 @@ const sketches = {
   },
 };
 
-export { releaseSeeds, sketches, drawSeeds };
+export { canReleaseSeeds, releaseSeeds, sketches, drawSeeds };

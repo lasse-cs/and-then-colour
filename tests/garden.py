@@ -17,9 +17,40 @@ def exercise(browser, width, height, motion):
     load_game(page, url)
     page.wait_for_function('game.time > 0')
     assert page.evaluate('player.swing === openingSwing')
+    seat = page.evaluate('player.x')
     page.keyboard.down('d')
     page.wait_for_function('game.firstStep && !player.swing')
     page.keyboard.up('d')
+    page.evaluate('x => player.x = x + 25', seat)
+    page.keyboard.press('Space')
+    page.wait_for_function('player.swing === openingSwing', timeout=3000)
+    page.focus('#pause')
+    page.keyboard.press('Space')
+    assert page.locator('#menu').is_visible()
+    page.keyboard.press('Space')
+    assert not page.locator('#menu').is_visible()
+    page.evaluate('''() => {
+      // Check the exact boundary before the okapi can move between frames.
+      const press = () => el('world').dispatchEvent(new KeyboardEvent('keydown', {key: ' ', bubbles: true}));
+      Object.assign(okapi, {x: player.x + INTERACTION_RADIUS + 1, y: player.y, friendly: true});
+      press();
+      if (okapi.greeting !== -Infinity) throw Error('out-of-range greeting');
+      okapi.x -= 1;
+      press();
+      if (okapi.greeting !== game.time) throw Error('interaction boundary');
+      okapi.greeting = -Infinity;
+      const d = dandelions[0];
+      Object.assign(player, {x: d.x, y: d.y, swing: null});
+      Object.assign(okapi, {x: d.x + 90, y: d.y, friendly: true});
+    }''')
+    page.keyboard.press('Space')
+    assert page.evaluate('reduced ? dandelions[0].released === -Infinity : dandelions[0].released >= 0')
+    if motion != 'reduce':
+        assert page.evaluate('okapi.greeting === -Infinity')
+        # A spent dandelion should no longer take priority over the okapi.
+        page.keyboard.press('Space')
+    assert page.evaluate('okapi.greeting >= 0')
+    page.evaluate('resetOkapi(); dandelions[0].released = -Infinity')
     page.wait_for_function('openingScore && foley')
     page.evaluate("""() => {
       // Advance the clock manually so a slow frame cannot skip a landing.

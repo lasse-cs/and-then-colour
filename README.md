@@ -7,7 +7,7 @@
 ## How to play
 
 - **Walk** with WASD or the arrow keys. You can also click or tap the ground, or hold and drag to steer.
-- **Sit down** by clicking or tapping a swing.
+- **Press Space** to interact with the nearest swing, dandelion or okapi within reach. You can also click or tap them. Move to leave a swing.
 - **Pause** with Esc or P. Press M to mute, or adjust music and sound effects separately in the pause menu.
 
 ## Credits
