@@ -6,6 +6,13 @@ import { woods, isComplete } from './world/objects.js';
 
 const menu = /** @type {HTMLDialogElement} */ (el('menu'));
 
+const keys = /** @type {HTMLElement} */ (el('keys').cloneNode(true));
+keys.removeAttribute('id');
+keys.removeAttribute('aria-hidden');
+keys.setAttribute('role', 'img');
+keys.setAttribute('aria-label', 'WASD or arrow keys to move');
+el('desktop').prepend(keys);
+
 function announce(message, duration = 3.2) {
   el('message').textContent = message;
   el('message').classList.add('show');
@@ -27,14 +34,14 @@ function pause() {
   forgetMovement();
   game.paused = true;
   fadeAudio();
-  const paint = player.color < 0 ? 'No paint yet' : palette[player.color].name + ' paint';
-  el('progress').textContent = `${paint}. ${game.bloomCount} of ${woods.length} trees in bloom`;
+  const paint = palette[player.color];
+  el('splotch').toggleAttribute('hidden', !paint);
+  if (paint) el('splotch').style.color = paint.mid;
+  el('paintName').textContent = paint ? paint.name + ' paint' : 'No paint yet';
+  el('blooms').textContent = `${game.bloomCount} of ${woods.length} trees in bloom`;
   el('note').textContent = isComplete()
     ? 'Every tree is in bloom. Jump in a puddle to splash and change colour!'
     : 'Step into a puddle, then walk near a tree to bring its leaves back.';
-  el('controls').textContent = matchMedia('(pointer:coarse)').matches
-    ? 'Tap to walk, or hold and drag to steer. Tap a swing to sit down.'
-    : 'Use WASD, arrows or click to walk. Press Space near a swing, dandelion or the okapi to interact.';
   confirmRestart(false);
   menu.showModal();
 }

@@ -139,6 +139,8 @@ def exercise(browser, width, height, motion):
     assert page.evaluate('openingSwing.x') == opening
     page.keyboard.press('Escape')
     assert 'paint' in page.locator('#progress').inner_text()
+    assert page.locator('#splotch').is_visible()
+    assert page.locator('#desktop kbd').count() == 9
     page.locator('#restart').click()
     page.locator('#clear').click()
     assert page.get_by_role('status').text_content() == ''
@@ -158,6 +160,7 @@ def exercise(browser, width, height, motion):
     page.keyboard.press('Enter')
     assert page.evaluate("document.activeElement === el('resume')")
     assert 'No paint yet' in page.locator('#progress').inner_text()
+    assert page.locator('#splotch').is_hidden()
     page.keyboard.press('Tab')
     page.keyboard.press('Enter')
     assert page.evaluate("document.activeElement === el('keep')")

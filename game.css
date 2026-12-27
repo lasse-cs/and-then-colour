@@ -183,7 +183,7 @@ button:focus-visible {
   border-radius: 40%;
   filter: blur(8px);
 }
-#keys,
+.keys,
 .key-row {
   display: flex;
   align-items: center;
@@ -264,12 +264,49 @@ dialog p {
   margin: 0.75em 0;
 }
 dialog #progress {
-  font-size: 1.12em;
-  margin: 0.3em auto 1em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25em;
+  margin: 0.45em auto 0.8em;
+}
+.paint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18em;
+}
+#splotch {
+  width: 1.55em;
+}
+#touch {
+  display: none;
+}
+@media (pointer: coarse) {
+  #desktop {
+    display: none;
+  }
+  #touch {
+    display: block;
+  }
+}
+#desktop .keys {
+  justify-content: center;
+  font-size: min(1em, 4vw);
+  margin: 1.15em auto 0.65em;
+}
+#desktop p kbd {
+  display: inline-block;
+  width: auto;
+  height: auto;
+  padding: 0 0.35em 0.1em;
+  margin: 0 0.1em;
+}
+#controls p {
+  margin: 0.6em auto;
+  opacity: 0.85;
 }
 #controls {
   font-size: 0.86em;
-  opacity: 0.82;
 }
 dialog button {
   font-size: 1.13em;

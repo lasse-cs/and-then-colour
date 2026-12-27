@@ -64,7 +64,7 @@
       </nav>
     </header>
     <div class="guidance" id="guidance">
-      <div id="keys" aria-hidden="true">
+      <div id="keys" class="keys" aria-hidden="true">
         <span class="key-row"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
         <span>or</span>
         <span class="key-row">
@@ -83,9 +83,25 @@
         <path d="M20 53Q11 35 39 7 Q42 27 20 50 Q24 29 37 10M30 52 Q52 17 76 24 Q53 45 30 52 Q49 32 69 26M51 51Q71 39 83 43 Q66 51 51 51 M3 55 Q33 54 89 56Q75 59 20 58M25 33L33 28 M21 41L28 38 M37 46L47 43M45 40L58 35M20 29L14 24"/>
       </svg>
       <h2 id="heading">Paused</h2>
-      <p id="progress"></p>
+      <p id="progress">
+        <span class="paint"><svg id="splotch" viewBox="0 0 44 36" aria-hidden="true" hidden>
+          <g stroke="none" fill="currentColor">
+            <path opacity=".65" d="M6 19Q3 11 12 10C18 9 16 3 24 5S28 12 35 12C42 13 36 19 37 23S29 26 26 30Q20 36 15 30C10 27 3 29 6 19Z"/>
+            <path d="M10 17C5 11 16 14 16 10Q20 3 26 9C28 14 37 12 34 20S27 23 24 28Q20 32 16 27C14 24 5 27 10 17Z"/>
+            <circle cx="5" cy="6" r="2"/><circle cx="39" cy="8" r="1.4"/>
+            <ellipse cx="37" cy="30" rx="2.6" ry="2"/>
+            <circle cx="2" cy="24" r="1.2"/>
+          </g>
+        </svg><span id="paintName"></span></span>
+        <span id="blooms"></span>
+      </p>
       <p id="note">Step into a puddle, then walk near a tree to bring its leaves back.</p>
-      <p id="controls">Use WASD, arrows or click to walk. Press Space nearby to interact.</p>
+      <div id="controls">
+        <div id="desktop">
+          <p>Or click to walk. Press <kbd>Space</kbd> near a swing, dandelion or the okapi to interact.</p>
+        </div>
+        <p id="touch">Tap to walk, or hold and drag to steer. Tap a swing to sit down.</p>
+      </div>
       <div id="actions">
         <div id="levels">
           <label>Music <input type="range" id="music" value="45" min="0" max="100"></label>
