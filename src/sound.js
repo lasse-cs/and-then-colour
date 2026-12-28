@@ -5,15 +5,32 @@ import { game } from './state.js';
 let quiet = false;
 const CROSSFADE = { fadeOut: 0.42, fadeIn: 0.65, stopAfter: 3 };
 // Only the short effects need sample-accurate offsets. Stream the long loops.
-let audioCtx, master, musicLevel, effectLevel, piano, foley;
-let openingScore, bloomScore, requestedTrack;
+/** @typedef {ReturnType<typeof musicTrack>} Track */
+/** @type {AudioContext} */
+let audioCtx;
+/** @type {GainNode} */
+let master;
+/** @type {GainNode} */
+let musicLevel;
+/** @type {GainNode} */
+let effectLevel;
+/** @type {AudioBuffer | undefined} */
+let foley;
+/** @type {Track | undefined} */
+let piano;
+/** @type {Track | undefined} */
+let openingScore;
+/** @type {Track | undefined} */
+let bloomScore;
+/** @type {Track | undefined} */
+let requestedTrack;
 let unlocked = false,
-  muted = false,
-  soundTimer;
+  muted = false;
+let soundTimer = 0;
 const sliders = ['music', 'effects'].map((id) => /** @type {HTMLInputElement} */ (el(id)));
 const prefsKey = 'inkbloom.audio.v1';
 try {
-  const saved = JSON.parse(localStorage.getItem(prefsKey));
+  const saved = JSON.parse(localStorage.getItem(prefsKey) ?? 'null');
   if (saved) {
     sliders.forEach((input) => {
       input.value = saved[input.id];
@@ -43,11 +60,15 @@ function applyLevels() {
   }
   quiet = silent;
 }
+/** @param {string} id */
 async function decodeSound(id) {
-  const response = await fetch(el(id).getAttribute('src'));
+  const src = el(id).getAttribute('src');
+  if (!src) throw Error('Missing audio source');
+  const response = await fetch(src);
   if (!response.ok) throw Error('Audio unavailable');
   return audioCtx.decodeAudioData(await response.arrayBuffer());
 }
+/** @param {string} id */
 function musicTrack(id) {
   const audio = /** @type {HTMLAudioElement} */ (el(id));
   audio.loop = true;
@@ -67,10 +88,11 @@ function pauseMusic() {
 function updateMusic() {
   if (!openingScore || quiet || game.paused || document.hidden) return;
   if (isComplete()) bloomScore ??= musicTrack('bloomScore');
-  const next = isComplete() && !bloomScore.audio.error ? bloomScore : openingScore;
+  const next = isComplete() && bloomScore && !bloomScore.audio.error ? bloomScore : openingScore;
   playTrack(next);
 }
 
+/** @param {Track} next */
 async function playTrack(next) {
   if (requestedTrack === next && !next.audio.paused) return;
   requestedTrack = next;
@@ -78,9 +100,9 @@ async function playTrack(next) {
   try {
     await next.audio.play();
   } catch (error) {
-    if (requestedTrack !== next || error.name === 'AbortError') return;
+    if (requestedTrack !== next || (error instanceof Error && error.name === 'AbortError')) return;
     if (next === openingScore) el('audioHelp').hidden = false;
-    else if (!quiet && !game.paused && !document.hidden) playTrack(openingScore);
+    else if (openingScore && !quiet && !game.paused && !document.hidden) playTrack(openingScore);
     return;
   }
   if (quiet || game.paused || document.hidden || requestedTrack !== next) {
@@ -156,6 +178,12 @@ sliders.forEach((input) =>
     saveLevels();
   }),
 );
+/**
+ * @param {number} offset
+ * @param {number} duration
+ * @param {number} gain
+ * @param {number} speed
+ */
 function sample(offset, duration, gain, speed, delay = 0) {
   if (!foley || quiet || game.paused || document.hidden) return;
   const ac = audioCtx;
@@ -171,6 +199,7 @@ function sample(offset, duration, gain, speed, delay = 0) {
 // timbre, alternating and avoiding exact repetitions.
 let lastShoe = -1,
   lastWater = -1;
+/** @param {boolean} wet @param {number} side */
 function footstep(wet, side) {
   const which = Math.floor(Math.random() * 3) * 2 + (side === 1 ? 0 : 1);
   lastShoe = which === lastShoe ? (which + 2) % 6 : which;

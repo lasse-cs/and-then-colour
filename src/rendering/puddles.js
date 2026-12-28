@@ -1,3 +1,4 @@
+/** @import { Puddle } from '../state.js' */
 import { artworkScale } from '../viewport.js';
 import { tau, random } from '../math.js';
 import { palette } from '../art/palette.js';
@@ -5,6 +6,12 @@ import { surface, fill, haze, oval, stroke } from './pen.js';
 
 // A pigment pool is built up from translucent, displaced layers. Reuse the
 // same silhouette and granulation across frames so the paint stays still.
+/**
+ * @param {() => number} r
+ * @param {number} wx
+ * @param {number} hy
+ * @param {number} variance
+ */
 function splodge(r, wx, hy, variance, points = 15) {
   /** @type {[number, number][]} */
   const poly = [];
@@ -26,6 +33,7 @@ function splodge(r, wx, hy, variance, points = 15) {
   p.closePath();
   return p;
 }
+/** @param {number} id */
 function paintPool(id) {
   const col = palette[id],
     r = random(1132 + id * 173),
@@ -90,6 +98,13 @@ function paintPool(id) {
   oval(c, 31, 11, 3, 1.3, 'white', 0.92);
   return c.canvas;
 }
+/**
+ * @param {CanvasRenderingContext2D} c
+ * @param {number} x
+ * @param {number} y
+ * @param {number} s
+ * @param {string} color
+ */
 function sparkle(c, x, y, s, color, opacity = 1) {
   c.save();
   c.translate(x, y);
@@ -98,6 +113,11 @@ function sparkle(c, x, y, s, color, opacity = 1) {
   fill(c, 'M0 -1Q.09 -.04 .76 0Q.07 .09 0 1Q-.13 .04 -.76 0Q-.07 -.1 0 -1Z', color);
   c.restore();
 }
+/**
+ * @param {CanvasRenderingContext2D} c
+ * @param {Puddle} p
+ * @param {number} time
+ */
 function drawPuddle(c, p, time) {
   c.save();
   c.translate(p.x, p.y);

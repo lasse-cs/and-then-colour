@@ -4,24 +4,37 @@ import { tileDistance, view } from '../viewport.js';
 // Keep drawing instructions for the whole map, but rasterise only visible tiles.
 // The one-pixel gutter lets the camera move smoothly across tile edges.
 const SIDE = 320;
+/** @typedef {(ctx: CanvasRenderingContext2D) => void} Stroke */
+/** @type {Map<string, {x: number, y: number, strokes: Stroke[], image?: HTMLCanvasElement | null}>} */
 const tiles = new Map();
 function clearGround() {
   for (const tile of tiles.values()) if (tile.image) tile.image.width = 0;
   tiles.clear();
 }
 
-/** @param {(ctx: CanvasRenderingContext2D) => void} paint */
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} radius
+ * @param {Stroke} paint
+ */
 function addGroundInk(x, y, radius, paint) {
+  /** @param {number} v */
   const first = (v) => Math.floor((v - radius) / SIDE);
   for (let j = first(y); j * SIDE <= y + radius; j++) {
     for (let i = first(x); i * SIDE <= x + radius; i++) {
       const key = i + ',' + j;
-      if (!tiles.has(key)) tiles.set(key, { x: i * SIDE, y: j * SIDE, strokes: [] });
-      tiles.get(key).strokes.push(paint);
+      let tile = tiles.get(key);
+      if (!tile) {
+        tile = { x: i * SIDE, y: j * SIDE, strokes: [] };
+        tiles.set(key, tile);
+      }
+      tile.strokes.push(paint);
     }
   }
 }
 
+/** @param {CanvasRenderingContext2D} c */
 function drawGround(c) {
   const pixels = SIDE * (view.dpr > 1 ? 1.25 : 1);
   const scale = pixels / SIDE;

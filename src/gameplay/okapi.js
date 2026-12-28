@@ -1,3 +1,5 @@
+/** @import { Point, Tree } from '../state.js' */
+/** @typedef {Point & {angle: number, born: number, trust: number, colour: string}} Hoofprint */
 import { player, game } from '../state.js';
 import { woods, isComplete } from '../world/objects.js';
 import { limits } from '../world/garden.js';
@@ -12,11 +14,14 @@ const OKAPI = {
   trustReduction: 130,
 };
 
-const okapi = {};
+const okapi = createOkapi(1);
 function resetOkapi() {
+  Object.assign(okapi, createOkapi(Math.random() < 0.5 ? -1 : 1));
+}
+/** @param {number} side */
+function createOkapi(side) {
   // Start in the outer grove, beyond the usual opening view.
-  const side = Math.random() < 0.5 ? -1 : 1;
-  Object.assign(okapi, {
+  return {
     x: side * 843,
     y: side < 0 ? -55 : 185,
     dir: -side,
@@ -28,19 +33,19 @@ function resetOkapi() {
     nuzzle: 0,
     phase: 0,
     gait: 0,
-    prints: [],
+    prints: /** @type {Hoofprint[]} */ ([]),
     nextColour: 0,
     trust: 0,
     greeting: -Infinity,
-    refuge: null,
-    lastTree: null,
+    refuge: /** @type {(Point & {tree: Tree}) | null} */ (null),
+    lastTree: /** @type {Tree | null} */ (null),
     waitUntil: 0,
-    destination: null,
+    destination: /** @type {Point | null} */ (null),
     side,
     moving: false,
     friendly: false,
     alert: 0,
-  });
+  };
 }
 
 function hideOkapi() {
@@ -83,6 +88,7 @@ function greetOkapi() {
   else hideOkapi();
 }
 
+/** @param {typeof okapi} o @param {number} distance */
 function okapiTarget(o, distance) {
   if (o.friendly) {
     const greeting = game.time - o.greeting < OKAPI.greetingSeconds;
@@ -124,6 +130,7 @@ function okapiTarget(o, distance) {
   return o.destination;
 }
 
+/** @param {number} dt */
 function moveOkapi(dt) {
   const o = okapi;
   o.trust = Math.min(game.bloomCount / woods.length, o.trust + dt * OKAPI.trustPerSecond);

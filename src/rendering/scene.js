@@ -1,3 +1,4 @@
+/** @import { Ring } from '../state.js' */
 import { reduced, ctx, view, visible } from '../viewport.js';
 import { palette, paper, ink } from '../art/palette.js';
 import { clamp, tau } from '../math.js';
@@ -15,6 +16,11 @@ import { drawTree } from './trees.js';
 import { drawGirl } from '../art/girl.js';
 
 // The spray spreads out from the boots, then falls back through the ripple.
+/**
+ * @param {CanvasRenderingContext2D} c
+ * @param {Ring} ring
+ * @param {number} age
+ */
 function drawSplash(c, ring, age) {
   if (reduced || age >= 0.54) return;
   const col = palette[ring.id];
@@ -39,7 +45,7 @@ function drawSplash(c, ring, age) {
 function paintScene() {
   let c = ctx;
   c.setTransform(1, 0, 0, 1, 0, 0);
-  c.fillStyle = view.sheet;
+  c.fillStyle = view.sheet ?? paper;
   c.fillRect(0, 0, c.canvas.width, c.canvas.height);
   c.setTransform(
     view.dpr * view.zoom,

@@ -13,6 +13,7 @@ keys.setAttribute('role', 'img');
 keys.setAttribute('aria-label', 'WASD or arrow keys to move');
 el('desktop').prepend(keys);
 
+/** @param {string} message */
 function announce(message, duration = 3.2) {
   el('message').textContent = message;
   el('message').classList.add('show');
@@ -24,6 +25,7 @@ function hideInstructions() {
   el('guidance').classList.add('hide');
   el('page').classList.add('walking');
 }
+/** @param {boolean} ask */
 function confirmRestart(ask) {
   el('actions').hidden = ask;
   el('confirm').hidden = !ask;

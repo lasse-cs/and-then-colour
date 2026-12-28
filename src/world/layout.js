@@ -1,3 +1,4 @@
+/** @import { Framing, Placement } from './garden.js' */
 import { woods, puddles } from './objects.js';
 import {
   treePlacements,
@@ -17,18 +18,22 @@ import { game } from '../state.js';
 import { resetCharacters } from '../gameplay/player.js';
 import { makePaper } from '../rendering/paper.js';
 
-let portrait, layout;
+let portrait = false;
+/** @type {Framing | undefined} */
+let layout;
+/** @param {Framing} framing */
 function frameOpening(framing) {
   portrait = framing === 'portrait';
-  for (const [items, placements] of [
-    [woods, treePlacements],
-    [puddles, poolPlacements],
-  ]) {
+  /** @param {Placement[]} items @param {Placement[]} placements */
+  function positionItems(items, placements) {
     for (const item of items) {
       const placement = placements.find((p) => p.key === item.key);
+      if (!placement) throw new Error('Missing placement for ' + item.key);
       Object.assign(item, positionFor(placement, framing));
     }
   }
+  positionItems(woods, treePlacements);
+  positionItems(puddles, poolPlacements);
   prepareGround();
 }
 function prepareGround() {

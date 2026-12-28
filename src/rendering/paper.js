@@ -3,6 +3,7 @@ import { random, tau } from '../math.js';
 
 // One small tile in device pixels survives rotation and browser toolbar changes.
 const PAPER_SIZE = 512;
+/** @param {CanvasRenderingContext2D} ctx */
 function makePaper(ctx) {
   const width = PAPER_SIZE,
     height = PAPER_SIZE;

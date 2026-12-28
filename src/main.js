@@ -11,9 +11,11 @@ import { resetDoodles } from './world/scenery.js';
 import { el } from './viewport.js';
 import { resume, pause, confirmRestart } from './ui.js';
 
+/** @type {number | undefined} */
 let lastTimestamp;
+/** @param {number} now */
 function frame(now) {
-  const dt = Math.min((now - lastTimestamp) / 1000 || 0, 0.06);
+  const dt = Math.min((now - (lastTimestamp ?? now)) / 1000, 0.06);
   lastTimestamp = now;
   if (!game.paused && !document.hidden) {
     game.time += dt;

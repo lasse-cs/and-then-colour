@@ -1,3 +1,4 @@
+/** @import { Flower, Footprint } from '../state.js' */
 import { palette, paper } from '../art/palette.js';
 import { game } from '../state.js';
 import { clamp, tau } from '../math.js';
@@ -7,6 +8,7 @@ import { tileDistance, visible } from '../viewport.js';
 
 // Trail caps bound memory. Cache only after the last animated frame.
 const TRAILS = { prints: 1700, flowers: 650, tileSize: 256, printSeconds: 5, flowerSeconds: 3 };
+/** @param {CanvasRenderingContext2D} c @param {Footprint} p */
 function drawPrint(c, p) {
   c.save();
   c.translate(p.x, p.y);
@@ -22,6 +24,7 @@ function drawPrint(c, p) {
   stroke(c, 'M-3 -4Q-3 -8 0 -8', 1, 0.75, k.light);
   c.restore();
 }
+/** @param {CanvasRenderingContext2D} c @param {Flower} f */
 function flower(c, f) {
   const col = palette[f.id],
     h = 16 + 19 * f.seed;
@@ -48,18 +51,30 @@ function flower(c, f) {
 // When a mark finishes animating, draw it into small, reusable sections of
 // the paper. At the trail limit, only the sections touched by a departing
 // mark need repainting. Keep a one-pixel gutter for smooth camera motion.
+/**
+ * @template {Flower} T
+ * @param {number} settleAt
+ * @param {(ctx: CanvasRenderingContext2D, mark: T) => void} render
+ */
 function markLayer(settleAt, render) {
-  const side = TRAILS.tileSize,
-    tiles = new Map();
-  let collection,
-    cursor = 0;
+  const side = TRAILS.tileSize;
+  /** @type {Map<string, {x: number, y: number, marks: Set<T>, dirty: boolean, ctx: CanvasRenderingContext2D | null}>} */
+  const tiles = new Map();
+  /** @type {T[] | undefined} */
+  let collection;
+  let cursor = 0;
+  /** @param {number} v */
   const coord = (v) => Math.floor(v / side);
+  /** @param {T} mark @param {boolean} remove */
   function change(mark, remove) {
     for (let y = coord(mark.y - 52); y <= coord(mark.y + 46); y++) {
       for (let x = coord(mark.x - 46); x <= coord(mark.x + 46); x++) {
         const key = x + ',' + y;
-        if (!tiles.has(key)) tiles.set(key, { x: x * side, y: y * side, marks: new Set() });
-        const tile = tiles.get(key);
+        let tile = tiles.get(key);
+        if (!tile) {
+          tile = { x: x * side, y: y * side, marks: new Set(), dirty: true, ctx: null };
+          tiles.set(key, tile);
+        }
         if (remove) tile.marks.delete(mark);
         else tile.marks.add(mark);
         tile.dirty = true;
@@ -67,13 +82,15 @@ function markLayer(settleAt, render) {
       }
     }
   }
+  /** @param {T[]} list */
   function discard(list) {
     const oldest = list.shift();
-    if (collection === list && cursor > 0) {
+    if (oldest && collection === list && cursor > 0) {
       change(oldest, true);
       cursor--;
     }
   }
+  /** @param {CanvasRenderingContext2D} c @param {T[]} list */
   function draw(c, list) {
     if (collection !== list) {
       tiles.clear();
@@ -92,7 +109,7 @@ function markLayer(settleAt, render) {
         }
         continue;
       }
-      if (tile.dirty) {
+      if (!tile.ctx || tile.dirty) {
         const local = (tile.ctx ??= surface(side + 2, side + 2));
         local.setTransform(1, 0, 0, 1, 1 - x, 1 - y);
         local.clearRect(x - 1, y - 1, side + 2, side + 2);

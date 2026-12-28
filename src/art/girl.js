@@ -1,9 +1,11 @@
+/** @import { Player } from '../state.js' */
 import { tau, clamp, lerp } from '../math.js';
 import { stepLength, FOOT_SPACING, jumpDuration } from '../gameplay/motion.js';
 import { stroke, fill, nib, oval, outlineOf, haze } from '../rendering/pen.js';
 import { ink, paper, palette } from './palette.js';
 import { reduced } from '../viewport.js';
 
+/** @param {Player} g @param {number} side */
 function footPose(g, side) {
   const phase = (g.phase + (side === 1 ? 0 : 1)) % 2;
   const through = Math.max(0, phase - 1);
@@ -27,6 +29,15 @@ function footPose(g, side) {
     angle: (toeOff * 0.46 - heel * 0.17) * forward * stride,
   };
 }
+/**
+ * @param {CanvasRenderingContext2D} c
+ * @param {ReturnType<typeof footPose>} f
+ * @param {number} bodyY
+ * @param {number} profile
+ * @param {string} colour
+ * @param {boolean} back
+ * @param {boolean} far
+ */
 function drawLeg(c, f, bodyY, profile, colour, back, far) {
   const x = f.x,
     y = f.y - f.lift;
@@ -59,6 +70,12 @@ function drawLeg(c, f, bodyY, profile, colour, back, far) {
   if (colour !== paper) stroke(c, 'M-5 0L6 0', 1.8, 1, colour);
   c.restore();
 }
+/**
+ * @param {CanvasRenderingContext2D} c
+ * @param {number} t
+ * @param {number} walk
+ * @param {string} colour
+ */
 function scarf(c, t, walk, colour) {
   const k = 3.3 * Math.sin(t * 2.4) - walk * 4 + 1.35 * walk * Math.sin(t * 6.3);
   c.save();
@@ -81,6 +98,14 @@ function scarf(c, t, walk, colour) {
   stroke(c, 'M-37 ' + (k - 2) + 'L-34 ' + (k + 9) + 'M-32 ' + (k - 1) + 'L-29 ' + (k + 9), 1.65, 0.88, paper);
   c.restore();
 }
+/**
+ * @param {CanvasRenderingContext2D} c
+ * @param {number} t
+ * @param {boolean} back
+ * @param {boolean} blink
+ * @param {number} look
+ * @param {boolean} smiling
+ */
 function head(c, t, back, blink, look, smiling) {
   const hair = '#1e2b47';
   // Swept bob and stray hairs.
@@ -132,6 +157,12 @@ function head(c, t, back, blink, look, smiling) {
 }
 // The sleeves curve into the pockets. Their shape is fixed to the coat,
 // leaving the movement to the hem, scarf and changing weight on each foot.
+/**
+ * @param {CanvasRenderingContext2D} c
+ * @param {number} profile
+ * @param {number} weight
+ * @param {Player} g
+ */
 function drawCoat(c, profile, weight, g) {
   const { back, swing: seated, coatColors } = g;
   const base = palette[coatColors[0]]?.mid;
@@ -202,6 +233,11 @@ function drawCoat(c, profile, weight, g) {
   }
   c.restore();
 }
+/**
+ * @param {CanvasRenderingContext2D} c
+ * @param {Player} g
+ * @param {number} t
+ */
 function drawGirl(c, g, t) {
   const progress = g.jumpStart === null ? 0 : clamp((t - g.jumpStart) / jumpDuration);
   const hop = 4 * progress * (1 - progress);
@@ -235,6 +271,11 @@ function drawGirl(c, g, t) {
   drawUpperBody(c, g, t, profile, weight, colour);
   c.restore();
 }
+/**
+ * @param {CanvasRenderingContext2D} c
+ * @param {Player} g
+ * @param {number} t
+ */
 function drawSeatedGirl(c, g, t) {
   const colour = g.color < 0 ? ink : palette[g.color].mid;
   c.save();
@@ -251,6 +292,14 @@ function drawSeatedGirl(c, g, t) {
   drawUpperBody(c, g, t, 0, 0, colour);
   c.restore();
 }
+/**
+ * @param {CanvasRenderingContext2D} c
+ * @param {Player} g
+ * @param {number} t
+ * @param {number} profile
+ * @param {number} weight
+ * @param {string} colour
+ */
 function drawUpperBody(c, g, t, profile, weight, colour) {
   c.save();
   scarf(c, t, profile, colour);

@@ -1,3 +1,4 @@
+/** @import { Paint, Player, Tree } from '../state.js' */
 import { stroke, surface, fill, nib, oval } from './pen.js';
 import { treesInPen } from '../art/trees.js';
 import { random, tau, clamp } from '../math.js';
@@ -8,13 +9,20 @@ import { camera } from '../state.js';
 
 // Draw each stroke with a slightly bowed centre and let pressure fall away
 // at the ends, like the long single strokes of a ballpoint pen.
+/**
+ * @param {CanvasRenderingContext2D} c
+ * @param {string} source
+ * @param {() => number} r
+ * @param {number} width
+ * @param {number} opacity
+ */
 function pressureLine(c, source, r, width, opacity) {
   let sx = 0,
     sy = 0;
-  for (const piece of source.match(/[MLQ][^MLQ]*/g)) {
+  for (const piece of source.match(/[MLQ][^MLQ]*/g) ?? []) {
     let pts = piece.slice(1).trim().split(/ +/).map(Number);
-    const x = pts.at(-2),
-      y = pts.at(-1),
+    const x = pts[pts.length - 2],
+      y = pts[pts.length - 1],
       dx = x - sx,
       dy = y - sy;
     if (piece[0] !== 'M') {
@@ -54,6 +62,7 @@ function pressureLine(c, source, r, width, opacity) {
     sy = y;
   }
 }
+/** @param {number} index */
 function sketchTree(index) {
   const tree = treesInPen[index],
     c = surface(390, 410, artworkScale);
@@ -98,12 +107,19 @@ function sketchTree(index) {
 }
 // The walking target stays on the ground as the seat moves above it.
 const swingX = 79;
+/** @param {Tree} tree */
 function swingGround(tree) {
   return { x: tree.x + tree.dir * swingX * tree.size, y: tree.y + 5 };
 }
+/** @param {number} t */
 function swingOffset(t) {
   return reduced ? 0 : 8 * Math.sin(t * 1.25);
 }
+/**
+ * @param {CanvasRenderingContext2D} c
+ * @param {number} t
+ * @param {Player | null} rider
+ */
 function swing(c, t, rider) {
   const offset = swingOffset(t);
   c.save();
@@ -118,6 +134,13 @@ function swing(c, t, rider) {
   if (rider) drawSeatedGirl(c, rider, t);
   c.restore();
 }
+/**
+ * @param {CanvasRenderingContext2D} c
+ * @param {number} x
+ * @param {number} y
+ * @param {number} t
+ * @param {number} dir
+ */
 function bird(c, x, y, t, dir) {
   c.save();
   c.translate(x, y);
@@ -131,6 +154,7 @@ function bird(c, x, y, t, dir) {
   c.restore();
 }
 // Space paired leaflets along the pen stroke, using its tangent for their tilt.
+/** @param {number[][]} fronds @param {() => number} r */
 function featherLeaves(fronds, r) {
   const leaves = [];
   for (const [x, y, cx, cy, ex, ey] of fronds) {
@@ -154,6 +178,7 @@ function featherLeaves(fronds, r) {
   }
   return leaves;
 }
+/** @param {{type: number, seed: number}} tree */
 function leavesFor(tree) {
   const shape = treesInPen[tree.type],
     r = random(tree.seed * 2343),
@@ -177,9 +202,23 @@ function leavesFor(tree) {
   return leaves;
 }
 // Preserve the flutter of each leaf, reusing its ink and veins.
-const leafStamps = new Map(palette.map((col) => [col, []]));
+/** @type {Map<Paint, HTMLCanvasElement[]>} */
+const leafStamps = new Map();
+/**
+ * @param {CanvasRenderingContext2D} c
+ * @param {number} x
+ * @param {number} y
+ * @param {number} rot
+ * @param {number} size
+ * @param {number} tone
+ * @param {Paint} col
+ */
 function leaf(c, x, y, rot, size, tone, col) {
-  const stamps = leafStamps.get(col);
+  let stamps = leafStamps.get(col);
+  if (!stamps) {
+    stamps = [];
+    leafStamps.set(col, stamps);
+  }
   if (!stamps[tone]) {
     const stamp = surface(18, 32, 2);
     stamp.translate(9, 30);
@@ -196,6 +235,12 @@ function leaf(c, x, y, rot, size, tone, col) {
   c.drawImage(stamps[tone], -9, -30, 18, 32);
   c.restore();
 }
+/**
+ * @param {CanvasRenderingContext2D} c
+ * @param {Tree} tr
+ * @param {number} t
+ * @param {Player} person
+ */
 function drawTree(c, tr, t, person) {
   c.save();
   c.translate(tr.x, tr.y);

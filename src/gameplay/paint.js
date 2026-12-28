@@ -1,3 +1,4 @@
+/** @import { Player, Puddle, Tree } from '../state.js' */
 import { palette } from '../art/palette.js';
 import { reduced } from '../viewport.js';
 import { tau, near } from '../math.js';
@@ -11,6 +12,12 @@ import { TRAILS, tracks, petals } from '../rendering/trails.js';
 
 const PUDDLE = { enterRadius: 76, exitRadius: 84, rippleSeconds: 0.77 };
 const FLOWERS = { seedThreshold: 0.42, puddleClearance: 98, spacing: 41 };
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} id
+ * @param {number} n
+ */
 function scatter(x, y, id, n, strength = 1) {
   if (reduced) return;
   for (let i = 0; i < n; i++) {
@@ -29,6 +36,7 @@ function scatter(x, y, id, n, strength = 1) {
     });
   }
 }
+/** @param {Tree} tree @param {number} id */
 function bloom(tree, id) {
   if (tree.color === id) return;
   const first = tree.color < 0;
@@ -47,6 +55,7 @@ function bloom(tree, id) {
     } else announce(game.bloomCount + ' of ' + woods.length + ' trees in bloom', 2.7);
   }
 }
+/** @param {Puddle} p */
 function getPaint(p) {
   const first = player.color === -1;
   player.color = p.id;
@@ -56,6 +65,7 @@ function getPaint(p) {
   const paint = palette[p.id].name + ' paint';
   announce(first ? paint + '. Take it to a tree' : paint, first ? 5 : 3);
 }
+/** @param {Player} g */
 function enterPuddle(g) {
   // Leave a small margin so steering along the rim can't trigger repeated hops.
   if (g.puddle && near(g, g.puddle, PUDDLE.exitRadius * g.puddle.size)) return;
@@ -70,6 +80,13 @@ function enterPuddle(g) {
   g.jumpStart = game.time;
 }
 
+/**
+ * @param {Player} g
+ * @param {number} dx
+ * @param {number} dy
+ * @param {number} side
+ * @param {number} offset
+ */
 function step(g, dx, dy, side, offset) {
   footstep(g.color !== -1, side);
   stepNearDoodles(g, game.time);

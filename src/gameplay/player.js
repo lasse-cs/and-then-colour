@@ -1,3 +1,4 @@
+/** @import { Tree } from '../state.js' */
 import { player, camera, game, keys } from '../state.js';
 import { openingSwing, woods } from '../world/objects.js';
 import { resetOkapi } from './okapi.js';
@@ -21,6 +22,7 @@ function resetCharacters() {
   resetOkapi();
   camera.leftMargin = -player.x;
 }
+/** @param {Tree} tree */
 function sitOn(tree) {
   Object.assign(player, swingGround(tree), {
     swing: tree,
@@ -34,6 +36,7 @@ function sitOn(tree) {
   game.aim = null;
 }
 const stepsPerSecond = 4.158;
+/** @param {number} dt */
 function walk(dt) {
   const g = player;
   let dx = +(keys.has('d') || keys.has('arrowright')) - +(keys.has('a') || keys.has('arrowleft'));

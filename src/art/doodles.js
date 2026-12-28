@@ -1,9 +1,28 @@
+/** @import { Paint, Player, Point } from '../state.js' */
+/**
+ * @typedef {{
+ *   ink: (c: CanvasRenderingContext2D, alpha?: number) => void,
+ *   wash?: (c: CanvasRenderingContext2D, col: Paint) => void,
+ *   radius?: number,
+ *   onStep?: (item: PlacedDoodle, girl: Player, time: number) => void,
+ *   reset?: (item: PlacedDoodle) => void
+ * }} Sketch
+ * @typedef {Point & {
+ *   sketch: Sketch, size: number, dir: number, color: number, start: number,
+ *   released?: number, touching?: boolean
+ * }} PlacedDoodle
+ */
 import { nib, stroke, fill, oval } from '../rendering/pen.js';
 import { reduced } from '../viewport.js';
 import { clamp, lerp } from '../math.js';
 import { palette, paper } from './palette.js';
 
 // The pattern is only ink. One closed outline holds the whole wash.
+/**
+ * @param {string} outline
+ * @param {string} pattern
+ * @returns {Sketch}
+ */
 function cobble(outline, pattern) {
   const face = new Path2D(outline);
   return {
@@ -52,6 +71,7 @@ const seedTips = new Path2D();
 const seed = new Path2D('M0 0 Q1 -6 0 -12 M-4 -14 Q0 -10 4 -15 M0 -12L-1 -17');
 const seedTuft = new Path2D('M-4 -14 Q0 -10 4 -15 Q1 -20 -4 -14');
 // Nine seeds stay in the paper layer. Only the three facing the breeze move.
+/** @type {{angle: number, size: number}[]} */
 const looseSeeds = [];
 for (let i = 0; i < 12; i++) {
   const angle = i * 30 + 4 * Math.sin(i);
@@ -66,15 +86,22 @@ for (let i = 0; i < 12; i++) {
 }
 
 const seedDuration = 3.2;
+/** @param {PlacedDoodle} d @param {number} t */
 function canReleaseSeeds(d, t) {
-  return !reduced && t - d.released >= seedDuration;
+  return !reduced && t - (d.released ?? -Infinity) >= seedDuration;
 }
+/** @param {PlacedDoodle} d @param {number} t */
 function releaseSeeds(d, t) {
   if (canReleaseSeeds(d, t)) d.released = t;
 }
 
+/**
+ * @param {CanvasRenderingContext2D} c
+ * @param {PlacedDoodle} d
+ * @param {number} t
+ */
 function drawSeeds(c, d, t) {
-  const age = t - d.released;
+  const age = t - (d.released ?? -Infinity);
   c.save();
   c.translate(d.x, d.y);
   c.scale(d.size * d.dir, d.size);
@@ -103,6 +130,7 @@ const blades =
 
 // Each sketch is drawn around its foot at (0, 0). Y increases down the page.
 // Only the blue ink is permanent. A wash is an optional layer of paint.
+/** @satisfies {Record<string, Sketch>} */
 const sketches = {
   fern: {
     ink(c) {

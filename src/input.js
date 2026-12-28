@@ -1,3 +1,4 @@
+/** @import { Point } from './state.js' */
 import { game, player, camera, keys, forgetMovement } from './state.js';
 import { clamp } from './math.js';
 import { view, el, canvas } from './viewport.js';
@@ -13,6 +14,7 @@ import { resume, pause } from './ui.js';
 // World units from the player's feet, including the friendly okapi's usual 122-unit gap.
 const INTERACTION_RADIUS = 150;
 const HOLD_SECONDS = 0.22;
+/** @param {Pick<PointerEvent, "clientX" | "clientY">} e */
 function aimAt(e, snap = true) {
   game.aim = {
     x: clamp((e.clientX - view.width / 2) / view.zoom + camera.x, -limits.x, limits.x),
@@ -44,15 +46,15 @@ function aimAt(e, snap = true) {
       const centre = swingOffset(game.time) * clamp((y + 171) / 114);
       if (y >= -173 && y <= -29 && Math.abs(x - centre) <= 36) {
         game.aim = { ...ground, swing: tree };
-        game.held.swing = true;
+        if (game.held) game.held.swing = true;
         return;
       }
     }
     // Tapping the trunk is a request to visit the base. Leave the broad,
     // open gaps among the boughs available as ordinary walk targets.
+    const aim = game.aim;
     const tree = woods.find(
-      (o) =>
-        Math.abs(game.aim.x - o.x) < 42 * o.size && game.aim.y > o.y - 200 * o.size && game.aim.y <= o.y + 10,
+      (o) => Math.abs(aim.x - o.x) < 42 * o.size && aim.y > o.y - 200 * o.size && aim.y <= o.y + 10,
     );
     if (tree) game.aim = { x: tree.x, y: tree.y + 32 };
   }
@@ -61,6 +63,7 @@ function interactNearby() {
   let closestSquared = INTERACTION_RADIUS ** 2;
   /** @type {(() => void) | undefined} */
   let action;
+  /** @param {Point} point @param {() => void} interact */
   function consider(point, interact) {
     const distanceSquared = (player.x - point.x) ** 2 + (player.y - point.y) ** 2;
     if (distanceSquared <= closestSquared) {

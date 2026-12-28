@@ -5,6 +5,7 @@ import { game } from '../state.js';
 import { fill, stroke, nib, oval, haze } from '../rendering/pen.js';
 import { ink, paper, palette } from './palette.js';
 
+/** @param {CanvasRenderingContext2D} c */
 function drawHooves(c) {
   for (const mark of okapi.prints) {
     if (!visible(mark, 12)) continue;
@@ -21,6 +22,12 @@ function drawHooves(c) {
 
 // Project each hip onto the ground plane. A leg keeps its own phase as
 // it crosses from the near side to the far side during a turn.
+/**
+ * @param {CanvasRenderingContext2D} c
+ * @param {typeof okapi} o
+ * @param {number} forward
+ * @param {number} depth
+ */
 function drawOkapiLegs(c, o, forward, depth) {
   const legs = [];
   for (const end of [-1, 1]) {
@@ -62,6 +69,14 @@ function drawOkapiLegs(c, o, forward, depth) {
 
 // Side and end views share the same contours. The chest and rump overlap
 // progressively as the animal turns, while the neck keeps its width.
+/**
+ * @param {CanvasRenderingContext2D} c
+ * @param {typeof okapi} o
+ * @param {number} side
+ * @param {number} depth
+ * @param {number} sway
+ * @param {number} neck
+ */
 function okapiBody(c, o, side, depth, sway, neck) {
   const rump = -24 * side,
     chest = 23 * side;
@@ -124,6 +139,12 @@ function okapiBody(c, o, side, depth, sway, neck) {
   if (depth <= 0) okapiTail(c, o, side, sway);
 }
 
+/**
+ * @param {CanvasRenderingContext2D} c
+ * @param {typeof okapi} o
+ * @param {number} side
+ * @param {number} sway
+ */
 function okapiTail(c, o, side, sway) {
   c.save();
   c.translate(-39 * side, -66);
@@ -137,6 +158,15 @@ function okapiTail(c, o, side, sway) {
   c.restore();
 }
 
+/**
+ * @param {CanvasRenderingContext2D} c
+ * @param {typeof okapi} o
+ * @param {number} side
+ * @param {number} depth
+ * @param {number} sway
+ * @param {number} t
+ * @param {number} neck
+ */
 function okapiHead(c, o, side, depth, sway, t, neck) {
   // Hold a three-quarter glance throughout a sideways walk. Turn the
   // whole face away together only when heading into the distance.
@@ -214,6 +244,7 @@ function okapiHead(c, o, side, depth, sway, t, neck) {
   }
 }
 
+/** @param {CanvasRenderingContext2D} c @param {number} t */
 function drawOkapi(c, t) {
   const o = okapi;
   if (!visible(o, 170)) return;
